@@ -1,0 +1,39 @@
+<particleEmitterConfig>
+  <texture name="texture.png"/>
+  <sourcePosition x="300.00" y="300.00"/>
+  <sourcePositionVariance x="0" y="0"/>
+  <speed value="70"/>
+  <speedVariance value="100"/>
+  <particleLifeSpan value="0.08"/>
+  <particleLifespanVariance value="2.77"/>
+  <angle value="91.34"/>
+  <angleVariance value="0"/>
+  <gravity x="-3.49" y="104.65"/>
+  <radialAcceleration value="17.650000000000002"/>
+  <tangentialAcceleration value="-18.24"/>
+  <radialAccelVariance value="46.88"/>
+  <tangentialAccelVariance value="36.94"/>
+  <startColor red="0.9500000000000001" green="0.67" blue="0.37" alpha="1"/>
+  <startColorVariance red="0.31" green="0.06" blue="0" alpha="0.74"/>
+  <finishColor red="1" green="0.33" blue="0" alpha="1"/>
+  <finishColorVariance red="0" green="0" blue="0" alpha="0.43"/>
+  <maxParticles value="75"/>
+  <startParticleSize value="25"/>
+  <startParticleSizeVariance value="10.17"/>
+  <finishParticleSize value="4"/>
+  <FinishParticleSizeVariance value="10"/>
+  <duration value="-1.00"/>
+  <emitterType value="0"/>
+  <maxRadius value="17.62"/>
+  <maxRadiusVariance value="46.12"/>
+  <minRadius value="186.08"/>
+  <minRadiusVariance value="498.42"/>
+  <rotatePerSecond value="268.62"/>
+  <rotatePerSecondVariance value="153.64"/>
+  <blendFuncSource value="770"/>
+  <blendFuncDestination value="1"/>
+  <rotationStart value="279"/>
+  <rotationStartVariance value="18.52"/>
+  <rotationEnd value="40.64"/>
+  <rotationEndVariance value="107.91"/>
+</particleEmitterConfig>

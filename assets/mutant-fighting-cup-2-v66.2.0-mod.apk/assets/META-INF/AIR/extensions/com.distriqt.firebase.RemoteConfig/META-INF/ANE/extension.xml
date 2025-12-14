@@ -1,0 +1,55 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.firebase.RemoteConfig</id>
+	<versionNumber>8.0.1</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.remoteconfig.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.remoteconfig.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.remoteconfig.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.remoteconfig.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.remoteconfig.RemoteConfigExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libFirebaseRemoteConfig.a</nativeLibrary>
+				<initializer>FirebaseRemoteConfigExtInitializer</initializer>
+				<finalizer>FirebaseRemoteConfigExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libFirebaseRemoteConfig.a</nativeLibrary>
+				<initializer>FirebaseRemoteConfigExtInitializer</initializer>
+				<finalizer>FirebaseRemoteConfigExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

@@ -1,0 +1,55 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.firebase.Crashlytics</id>
+	<versionNumber>8.0.1</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.crashlytics.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.crashlytics.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.crashlytics.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.firebase.crashlytics.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</initializer>
+				<finalizer>com.distriqt.extension.firebase.crashlytics.CrashlyticsExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libFirebaseCrashlytics.a</nativeLibrary>
+				<initializer>FirebaseCrashlyticsExtInitializer</initializer>
+				<finalizer>FirebaseCrashlyticsExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libFirebaseCrashlytics.a</nativeLibrary>
+				<initializer>FirebaseCrashlyticsExtInitializer</initializer>
+				<finalizer>FirebaseCrashlyticsExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

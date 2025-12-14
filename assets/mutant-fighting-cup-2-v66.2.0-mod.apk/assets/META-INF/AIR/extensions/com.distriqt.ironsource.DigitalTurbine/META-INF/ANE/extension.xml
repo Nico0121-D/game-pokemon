@@ -1,0 +1,77 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.ironsource.DigitalTurbine</id>
+	<versionNumber>8.3.6</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.digitalturbine.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.digitalturbine.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.digitalturbine.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.digitalturbine.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.digitalturbine.DigitalTurbineExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceDigitalTurbine.a</nativeLibrary>
+				<initializer>IronSourceDigitalTurbineExtInitializer</initializer>
+				<finalizer>IronSourceDigitalTurbineExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceDigitalTurbine.a</nativeLibrary>
+				<initializer>IronSourceDigitalTurbineExtInitializer</initializer>
+				<finalizer>IronSourceDigitalTurbineExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<!-- <platform name="appleTV-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceDigitalTurbine.a</nativeLibrary>
+				<initializer>IronSourceDigitalTurbineExtInitializer</initializer>
+				<finalizer>IronSourceDigitalTurbineExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<!-- <platform name="Windows-x86">
+			<applicationDeployment>
+				<nativeLibrary>IronSourceDigitalTurbine.dll</nativeLibrary>
+				<initializer>IronSourceDigitalTurbineExtInitializer</initializer>
+				<finalizer>IronSourceDigitalTurbineExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Windows-x86-64">
+			<applicationDeployment>
+				<nativeLibrary>IronSourceDigitalTurbine.dll</nativeLibrary>
+				<initializer>IronSourceDigitalTurbineExtInitializer</initializer>
+				<finalizer>IronSourceDigitalTurbineExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

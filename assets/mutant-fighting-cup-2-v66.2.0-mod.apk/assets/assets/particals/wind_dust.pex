@@ -1,0 +1,39 @@
+<particleEmitterConfig>
+  <texture name="wind_dust"/>
+  <sourcePosition x="-200.00" y="150.00"/>
+  <sourcePositionVariance x="-150" y="150"/>
+  <speed value="450"/>
+  <speedVariance value="0"/>
+  <particleLifeSpan value="5"/>
+  <particleLifespanVariance value="6"/>
+  <angle value="0"/>
+  <angleVariance value="0"/>
+  <gravity x="6.4" y="25"/>
+  <radialAcceleration value="0"/>
+  <tangentialAcceleration value="-5.88"/>
+  <radialAccelVariance value="0"/>
+  <tangentialAccelVariance value="0"/>
+  <startColor red="0.86" green="1" blue="0.8300000000000001" alpha="0.49"/>
+  <startColorVariance red="0" green="0" blue="0" alpha="0.11"/>
+  <finishColor red="0.93" green="0.72" blue="0.71" alpha="0.5"/>
+  <finishColorVariance red="0" green="0" blue="0" alpha="0.24"/>
+  <maxParticles value="100"/>
+  <startParticleSize value="150"/>
+  <startParticleSizeVariance value="50"/>
+  <finishParticleSize value="200"/>
+  <FinishParticleSizeVariance value="160"/>
+  <duration value="-1.00"/>
+  <emitterType value="0"/>
+  <maxRadius value="339.1"/>
+  <maxRadiusVariance value="439.04"/>
+  <minRadius value="48.45"/>
+  <minRadiusVariance value="0"/>
+  <rotatePerSecond value="0"/>
+  <rotatePerSecondVariance value="0"/>
+  <blendFuncSource value="770"/>
+  <blendFuncDestination value="1"/>
+  <rotationStart value="0"/>
+  <rotationStartVariance value="0"/>
+  <rotationEnd value="0"/>
+  <rotationEndVariance value="0"/>
+</particleEmitterConfig>

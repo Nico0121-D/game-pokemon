@@ -1,0 +1,40 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>androidx.constraintlayout</id>
+	<versionNumber>2.1.403</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.constraintlayout.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.constraintlayout.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.constraintlayout.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.constraintlayout.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.constraintlayout.ConstraintlayoutExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

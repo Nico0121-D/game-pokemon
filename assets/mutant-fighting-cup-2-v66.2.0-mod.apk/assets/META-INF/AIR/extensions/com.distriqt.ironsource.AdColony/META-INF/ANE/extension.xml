@@ -1,0 +1,70 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.ironsource.AdColony</id>
+	<versionNumber>4.11.3</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.adcolony.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.adcolony.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.adcolony.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.adcolony.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.adcolony.AdColonyExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAdColony.a</nativeLibrary>
+				<initializer>IronSourceAdColonyExtInitializer</initializer>
+				<finalizer>IronSourceAdColonyExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAdColony.a</nativeLibrary>
+				<initializer>IronSourceAdColonyExtInitializer</initializer>
+				<finalizer>IronSourceAdColonyExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<!-- <platform name="appleTV-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAdColony.a</nativeLibrary>
+				<initializer>IronSourceAdColonyExtInitializer</initializer>
+				<finalizer>IronSourceAdColonyExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<!-- <platform name="Windows-x86">
+			<applicationDeployment>
+				<nativeLibrary>IronSourceAdColony.dll</nativeLibrary>
+				<initializer>IronSourceAdColonyExtInitializer</initializer>
+				<finalizer>IronSourceAdColonyExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

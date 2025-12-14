@@ -1,0 +1,70 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.ironsource.AppLovin</id>
+	<versionNumber>11.7.4</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.applovin.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.applovin.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.applovin.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.applovin.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.applovin.AppLovinExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAppLovin.a</nativeLibrary>
+				<initializer>IronSourceAppLovinExtInitializer</initializer>
+				<finalizer>IronSourceAppLovinExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAppLovin.a</nativeLibrary>
+				<initializer>IronSourceAppLovinExtInitializer</initializer>
+				<finalizer>IronSourceAppLovinExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<!-- <platform name="appleTV-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSourceAppLovin.a</nativeLibrary>
+				<initializer>IronSourceAppLovinExtInitializer</initializer>
+				<finalizer>IronSourceAppLovinExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<!-- <platform name="Windows-x86">
+			<applicationDeployment>
+				<nativeLibrary>IronSourceAppLovin.dll</nativeLibrary>
+				<initializer>IronSourceAppLovinExtInitializer</initializer>
+				<finalizer>IronSourceAppLovinExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> -->
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

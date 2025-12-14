@@ -1,0 +1,55 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>com.distriqt.IronSource</id>
+	<versionNumber>3.7.4</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.IronSourceExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.IronSourceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.IronSourceExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.IronSourceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.IronSourceExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.IronSourceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.ironsource.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.ironsource.IronSourceExtension</initializer>
+				<finalizer>com.distriqt.extension.ironsource.IronSourceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libIronSource.a</nativeLibrary>
+				<initializer>IronSourceExtInitializer</initializer>
+				<finalizer>IronSourceExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libIronSource.a</nativeLibrary>
+				<initializer>IronSourceExtInitializer</initializer>
+				<finalizer>IronSourceExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

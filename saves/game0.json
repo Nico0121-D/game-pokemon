@@ -1,0 +1,689 @@
+{
+  "map": [
+    {
+      "path": "map.tmx",
+      "teleport": [
+        {
+          "x": 24,
+          "y": 23,
+          "destination": "gym.tmx"
+        },
+        {
+          "x": 15,
+          "y": 27,
+          "destination": "shop1.tmx",
+          "arrival_x": 14,
+          "arrival_y": 13
+        },
+        {
+          "x": 16,
+          "y": 27,
+          "destination": "shop1.tmx",
+          "arrival_x": 14,
+          "arrival_y": 13
+        },
+        {
+          "x": 17,
+          "y": 27,
+          "destination": "shop1.tmx",
+          "arrival_x": 14,
+          "arrival_y": 13
+        },
+        {
+          "x": 59,
+          "y": 13,
+          "destination": "map2.tmx",
+          "arrival_x": 4,
+          "arrival_y": 18
+        },
+        {
+          "x": 59,
+          "y": 14,
+          "destination": "map2.tmx",
+          "arrival_x": 4,
+          "arrival_y": 18
+        },
+        {
+          "x": 59,
+          "y": 15,
+          "destination": "map2.tmx",
+          "arrival_x": 4,
+          "arrival_y": 18
+        },
+        {
+          "x": 59,
+          "y": 16,
+          "destination": "map2.tmx",
+          "arrival_x": 4,
+          "arrival_y": 18
+        },
+        {
+          "x": 55,
+          "y": 14,
+          "destination": "health center 1st floor.tmx",
+          "arrival_x": 17,
+          "arrival_y": 39
+        },
+        {
+          "x": 54,
+          "y": 14,
+          "destination": "health center 1st floor.tmx",
+          "arrival_x": 17,
+          "arrival_y": 39
+        }
+      ],
+      "player": {
+        "x": 15,
+        "y": 28
+      },
+      "enemy_trainers": [
+        {
+          "x": 24.0,
+          "y": 29.0,
+          "classification": "stationary",
+          "facing": "DOWN",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        },
+        {
+          "x": 54.0,
+          "y": 16.0,
+          "classification": "stationary",
+          "facing": "UP",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        },
+        {
+          "x": 31.0,
+          "y": 31.0,
+          "classification": "stationary",
+          "facing": "UP",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        }
+      ],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    },
+    {
+      "path": "gym2.tmx",
+      "teleport": [
+        {
+          "x": 11,
+          "y": 14,
+          "destination": "map2.tmx"
+        },
+        {
+          "x": 12,
+          "y": 14,
+          "destination": "map2.tmx"
+        },
+        {
+          "x": 13,
+          "y": 14,
+          "destination": "map2.tmx"
+        }
+      ],
+      "player": {
+        "x": 11,
+        "y": 13
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    },
+    {
+      "path": "gym.tmx",
+      "teleport": [
+        {
+          "x": 11,
+          "y": 14,
+          "destination": "map.tmx"
+        },
+        {
+          "x": 12,
+          "y": 14,
+          "destination": "map.tmx"
+        },
+        {
+          "x": 13,
+          "y": 14,
+          "destination": "map.tmx"
+        }
+      ],
+      "player": {
+        "x": 11.0,
+        "y": 13
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    },
+    {
+      "path": "map2.tmx",
+      "teleport": [
+        {
+          "x": 42,
+          "y": 20,
+          "destination": "gym2.tmx"
+        },
+        {
+          "x": 19,
+          "y": 9,
+          "destination": "shop2.tmx",
+          "arrival_x": 11,
+          "arrival_y": 13
+        },
+        {
+          "x": 20,
+          "y": 9,
+          "destination": "shop2.tmx",
+          "arrival_x": 11,
+          "arrival_y": 13
+        },
+        {
+          "x": 21,
+          "y": 9,
+          "destination": "shop2.tmx",
+          "arrival_x": 11,
+          "arrival_y": 13
+        },
+        {
+          "x": 3,
+          "y": 17,
+          "destination": "map.tmx",
+          "arrival_x": 58,
+          "arrival_y": 15
+        },
+        {
+          "x": 3,
+          "y": 18,
+          "destination": "map.tmx",
+          "arrival_x": 58,
+          "arrival_y": 15
+        }
+      ],
+      "player": {
+        "x": 7,
+        "y": 17
+      },
+      "enemy_trainers": [
+        {
+          "x": 12.0,
+          "y": 13.0,
+          "classification": "stationary",
+          "facing": "DOWN",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        },
+        {
+          "x": 36.0,
+          "y": 28.0,
+          "classification": "stationary",
+          "facing": "LEFT",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        },
+        {
+          "x": 60.0,
+          "y": 30.0,
+          "classification": "stationary",
+          "facing": "DOWN",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 0.06,
+          "defense": 0.036000000000000004
+        }
+      ],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    },
+    {
+      "path": "shop1.tmx",
+      "teleport": [
+        {
+          "x": 13,
+          "y": 14,
+          "destination": "map.tmx",
+          "arrival_x": 15,
+          "arrival_y": 28
+        },
+        {
+          "x": 14,
+          "y": 14,
+          "destination": "map.tmx",
+          "arrival_x": 16,
+          "arrival_y": 28
+        },
+        {
+          "x": 15,
+          "y": 14,
+          "destination": "map.tmx",
+          "arrival_x": 17,
+          "arrival_y": 28
+        }
+      ],
+      "player": {
+        "x": 14,
+        "y": 13
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [
+        {
+          "x": 14.0,
+          "y": 5.0,
+          "facing": "DOWN",
+          "type": "shopnpc"
+        }
+      ],
+      "gamble_npcs": [
+        {
+          "x": 1.0,
+          "y": 5.0,
+          "facing": "DOWN",
+          "type": "gamblenpc"
+        }
+      ],
+      "heal_npcs": []
+    },
+    {
+      "path": "shop2.tmx",
+      "teleport": [
+        {
+          "x": 10,
+          "y": 14,
+          "destination": "map2.tmx",
+          "arrival_x": 19,
+          "arrival_y": 12
+        },
+        {
+          "x": 11,
+          "y": 14,
+          "destination": "map2.tmx",
+          "arrival_x": 19,
+          "arrival_y": 12
+        },
+        {
+          "x": 12,
+          "y": 14,
+          "destination": "map2.tmx",
+          "arrival_x": 19,
+          "arrival_y": 12
+        }
+      ],
+      "player": {
+        "x": 20,
+        "y": 10
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [
+        {
+          "x": 10.0,
+          "y": 5.0,
+          "facing": "DOWN",
+          "type": "shopnpc"
+        }
+      ],
+      "gamble_npcs": [
+        {
+          "x": 19.0,
+          "y": 2.0,
+          "facing": "DOWN",
+          "type": "gamblenpc"
+        }
+      ],
+      "heal_npcs": []
+    },
+    {
+      "path": "health center 1st floor.tmx",
+      "teleport": [
+        {
+          "x": 3,
+          "y": 11,
+          "destination": "evo center 2st floor.tmx",
+          "arrival_x": 29,
+          "arrival_y": 27
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "destination": "evo center 2st floor.tmx",
+          "arrival_x": 29,
+          "arrival_y": 27
+        },
+        {
+          "x": 16,
+          "y": 40,
+          "destination": "map.tmx",
+          "arrival_x": 50,
+          "arrival_y": 15
+        },
+        {
+          "x": 17,
+          "y": 40,
+          "destination": "map.tmx",
+          "arrival_x": 50,
+          "arrival_y": 15
+        }
+      ],
+      "player": {
+        "x": 17,
+        "y": 39
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": [
+        {
+          "x": 17.0,
+          "y": 12.0,
+          "facing": "DOWN",
+          "type": "healnpc"
+        }
+      ]
+    },
+    {
+      "path": "evo center 2st floor.tmx",
+      "teleport": [
+        {
+          "x": 30,
+          "y": 27,
+          "destination": "health center 1st floor.tmx",
+          "arrival_x": 4,
+          "arrival_y": 11
+        },
+        {
+          "x": 30,
+          "y": 28,
+          "destination": "health center 1st floor.tmx",
+          "arrival_x": 4,
+          "arrival_y": 11
+        }
+      ],
+      "player": {
+        "x": 29,
+        "y": 27
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    }
+  ],
+  "current_map": "evo center 2st floor.tmx",
+  "player": {
+    "x": 15.477847045233808,
+    "y": 24.397847045233576
+  },
+  "bag": {
+    "monsters": [
+      {
+        "name": "Orchynx",
+        "hp": 30,
+        "max_hp": 60,
+        "level": 12,
+        "sprite_path": "menu_sprites/menusprite1.png",
+        "attack": 0.06,
+        "defense": 0.036000000000000004,
+        "element": "Grass"
+      },
+      {
+        "name": "Orchynx",
+        "hp": 30,
+        "max_hp": 60,
+        "level": 12,
+        "sprite_path": "menu_sprites/menusprite1.png",
+        "attack": 0.06,
+        "defense": 0.036000000000000004,
+        "element": "Grass"
+      },
+      {
+        "name": "Orchynx",
+        "hp": 30,
+        "max_hp": 60,
+        "level": 12,
+        "sprite_path": "menu_sprites/menusprite1.png",
+        "attack": 0.06,
+        "defense": 0.036000000000000004,
+        "element": "Grass"
+      },
+      {
+        "name": "Metalynx",
+        "hp": 55,
+        "max_hp": 55,
+        "level": 10,
+        "sprite_path": "menu_sprites/menusprite2.png",
+        "attack": 0.05,
+        "defense": 0.03,
+        "element": "Grass"
+      },
+      {
+        "name": "Metalynx",
+        "hp": 55,
+        "max_hp": 55,
+        "level": 10,
+        "sprite_path": "menu_sprites/menusprite2.png",
+        "attack": 0.05,
+        "defense": 0.03,
+        "element": "Grass"
+      },
+      {
+        "name": "Mega Metalynx",
+        "hp": 52,
+        "max_hp": 52,
+        "level": 11,
+        "sprite_path": "menu_sprites/menusprite3.png",
+        "attack": 0.055,
+        "defense": 0.033,
+        "element": "Grass"
+      },
+      {
+        "name": "Chyinmunk",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite4.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Birbie",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite5.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Cubblfly",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite6.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+      {
+        "name": "Raptorch",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite7.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Archilles",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite8.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Mega Archilles",
+        "hp": 10,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite9.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Grozard",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite10.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Tonemy",
+        "hp": 30,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite11.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Fire"
+      },
+      {
+        "name": "Eletux",
+        "hp": 10,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite12.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+      {
+        "name": "Eletux",
+        "hp": 10,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite12.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+       {
+        "name": "Eletux",
+        "hp": 10,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite12.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+      {
+        "name": "Electruxo",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite13.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+       {
+        "name": "Electruxo",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite13.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+      {
+        "name": "Mega Electruxo",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite14.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Water"
+      },
+      {
+        "name": "Cubbug",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite15.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Grass"
+      },
+      {
+        "name": "Nimflora",
+        "hp": 50,
+        "max_hp": 50,
+        "level": 9,
+        "sprite_path": "menu_sprites/menusprite16.png",
+        "attack": 0.045,
+        "defense": 0.027,
+        "element": "Grass"
+      }
+    ],
+    "items": [
+      {
+        "name": "Potion",
+        "count": 5,
+        "sprite_path": "ingame_ui/potion.png"
+      },
+      {
+        "name": "Coins",
+        "count": 2998605,
+        "sprite_path": "ingame_ui/coin.png"
+      },
+      {
+        "name": "Pokeball",
+        "count": 99999,
+        "sprite_path": "ingame_ui/ball.png"
+      },
+      {
+        "name": "Strength Potion",
+        "count": 1,
+        "sprite_path": "ingame_ui/potion.png"
+      },
+      {
+        "name": "Heal Potion",
+        "count": 1,
+        "sprite_path": "ingame_ui/potion.png"
+      },
+      {
+        "name": "Glock",
+        "count": 11,
+        "sprite_path": "ingame_ui/glock_17_no_suppressor.png"
+      }
+    ],
+    "active_index": 0
+  }
+}

@@ -1,0 +1,70 @@
+<extension xmlns="http://ns.adobe.com/air/extension/24.0">
+	<id>com.distriqt.CloudStorage</id>
+	<versionNumber>6.0.99</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.cloudstorage.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.cloudstorage.CloudStorageExtension</initializer>
+				<finalizer>com.distriqt.extension.cloudstorage.CloudStorageExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.cloudstorage.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.cloudstorage.CloudStorageExtension</initializer>
+				<finalizer>com.distriqt.extension.cloudstorage.CloudStorageExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.cloudstorage.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.cloudstorage.CloudStorageExtension</initializer>
+				<finalizer>com.distriqt.extension.cloudstorage.CloudStorageExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.cloudstorage.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.cloudstorage.CloudStorageExtension</initializer>
+				<finalizer>com.distriqt.extension.cloudstorage.CloudStorageExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="iPhone-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libCloudStorage.a</nativeLibrary>
+				<initializer>CloudStorageExtInitializer</initializer>
+				<finalizer>CloudStorageExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="iPhone-x86">
+			<applicationDeployment>
+				<nativeLibrary>libCloudStorage.a</nativeLibrary>
+				<initializer>CloudStorageExtInitializer</initializer>
+				<finalizer>CloudStorageExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="appleTV-ARM">
+			<applicationDeployment>
+				<nativeLibrary>libCloudStorage.a</nativeLibrary>
+				<initializer>CloudStorageExtInitializer</initializer>
+				<finalizer>CloudStorageExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> 
+
+		<platform name="MacOS-x86-64">
+			<applicationDeployment>
+				<nativeLibrary>CloudStorage.framework</nativeLibrary>
+				<initializer>CloudStorageExtInitializer</initializer>
+				<finalizer>CloudStorageExtFinalizer</finalizer>
+			</applicationDeployment>
+		</platform> 
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

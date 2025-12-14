@@ -1,0 +1,40 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>androidx.room</id>
+	<versionNumber>2.5.103</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.room.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.room.RoomExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.room.RoomExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.room.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.room.RoomExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.room.RoomExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.room.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.room.RoomExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.room.RoomExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.room.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.room.RoomExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.room.RoomExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>

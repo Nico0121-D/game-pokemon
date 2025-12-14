@@ -1,0 +1,149 @@
+import sys
+
+class Node:
+    def __init__(self, name, is_dir, parent=None):
+        self.name = name
+        self.is_dir = is_dir
+        self.parent = parent
+        self.children = {}
+
+class FileTree:
+    def __init__(self):
+        self.root = Node("/", True, None)
+        self.cwd = self.root
+
+    # helper: get path from root to a node
+    def _path_from_root(self, node):
+        stack = []
+        cur = node
+        while cur is not None:
+            stack.append(cur)
+            cur = cur.parent
+        stack.reverse()
+        return stack
+
+    def path_to_nodes(self, path):
+        if path =="" or path ==".":
+            return self._path_from_root(self.cwd)
+        if path.startswitch("/"):
+                start=self.root
+        else:
+                start=self.cwd
+
+        stack = self._path_from_root(start)
+        parts=[p for p in path.split("/") if p!=""]
+        for part in parts:
+            if part=="":
+                continue
+    def mkdir(self, path):
+        if path.endswith('/') and len(path) > 1:
+            path = path[:-1]
+        idx = path.rfind('/')
+        if idx == -1:
+            p_path, name = ".", path
+        elif idx == 0:
+            p_path, name = "/", path[1:]
+        else:
+            p_path, name = path[:idx], path[idx+1:]
+        nodes = self.path_to_nodes(p_path)
+        if nodes and name != "":
+            parent = nodes[-1]
+            if parent.is_dir and name not in parent.children:
+                parent.children[name] = Node(name, True, parent)
+
+    def cd(self, path):
+        nodes = self.path_to_nodes(path)
+        if nodes is None:
+            return
+        target = nodes[-1]
+        if target.is_dir:
+            self.cwd = target
+        # if it's a file, do nothing
+
+    def ls(self):
+        if not self.cwd.is_dir:
+            print()
+            return
+        names = sorted(self.cwd.children.keys())
+        print(" ".join(names))
+
+    def touch(self, path):
+        if path.endswith('/') and len(path) > 1:
+            path = path[:-1]
+        idx = path.rfind('/')
+        if idx == -1:
+            p_path, name = ".", path
+        elif idx == 0:
+            p_path, name = "/", path[1:]
+        else:
+            p_path, name = path[:idx], path[idx+1:]
+        nodes = self.path_to_nodes(p_path)
+        if nodes and name != "":
+            parent = nodes[-1]
+            if parent.is_dir and name not in parent.children:
+                parent.children[name] = Node(name, False, parent)
+
+    def rm(self, path):
+        if path.endswith('/') and len(path) > 1:
+            path = path[:-1]
+        idx = path.rfind('/')
+        if idx == -1:
+            p_path, name = ".", path
+        elif idx == 0:
+            p_path, name = "/", path[1:]
+        else:
+            p_path, name = path[:idx], path[idx+1:]
+        nodes = self.path_to_nodes(p_path)
+        if nodes and name != "":
+            parent = nodes[-1]
+            if parent.is_dir and name in parent.children:
+                # only remove if it's a file
+                if not parent.children[name].is_dir:
+                    del parent.children[name]
+
+    # Debug functions
+    def print_prompt(self):
+        nodes = self.path_to_nodes(".")
+        path_str = "/" + "/".join([n.name for n in nodes[1:]])
+        if path_str.endswith("/") and len(path_str) > 1: path_str = path_str[:-1]
+        print(f"{path_str} >", end=" ", flush=True)
+
+    def print_all(self, node=None, prefix=""):
+        if node is None: node, prefix = self.root, ""
+        current = prefix + ("/" + node.name if node != self.root else "")
+        print(current if node.is_dir else f"{current} (file)")
+        if node.is_dir:
+            for k in sorted(node.children): self.print_all(node.children[k], current)
+
+def main():
+    ft = FileTree()
+    DEBUG_MODE = False
+
+    while True:
+        if DEBUG_MODE: ft.print_prompt()
+        try:
+            line = sys.stdin.readline()
+            if not line:
+                if DEBUG_MODE: print()
+                break
+        except:
+            break
+
+        line = line.strip()
+        if not line: continue
+
+        p = line.split()
+        cmd, args = p[0], p[1:]
+
+        if   cmd == 'mkdir' and len(args)==1: ft.mkdir(args[0])
+        elif cmd == 'cd'    and len(args)==1: ft.cd(args[0])
+        elif cmd == 'ls'    and len(args)==0: ft.ls()
+        elif cmd == 'touch' and len(args)==1: ft.touch(args[0])
+        elif cmd == 'rm'    and len(args)==1: ft.rm(args[0])
+        elif cmd == 'print_all':              ft.print_all()
+
+        if DEBUG_MODE and cmd != 'ls':
+            print("--- Tree ---"); ft.print_all(); print("------------")
+
+if __name__ == "__main__":
+    main()

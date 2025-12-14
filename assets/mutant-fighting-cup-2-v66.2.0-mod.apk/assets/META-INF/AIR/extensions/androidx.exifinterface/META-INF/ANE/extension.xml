@@ -1,0 +1,40 @@
+<extension xmlns="http://ns.adobe.com/air/extension/33.1">
+	<id>androidx.exifinterface</id>
+	<versionNumber>1.3.603</versionNumber>
+	<platforms>
+
+		<platform name="Android-ARM">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.exifinterface.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-ARM64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.exifinterface.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x86">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.exifinterface.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+		<platform name="Android-x64">
+			<applicationDeployment>
+				<nativeLibrary>distriqt.extension.androidx.exifinterface.android.jar</nativeLibrary>
+				<initializer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</initializer>
+				<finalizer>com.distriqt.extension.androidx.exifinterface.ExifinterfaceExtension</finalizer>
+			</applicationDeployment>
+		</platform>
+
+		<platform name="default"> 
+			<applicationDeployment /> 
+		</platform>
+		
+	</platforms>
+</extension>
