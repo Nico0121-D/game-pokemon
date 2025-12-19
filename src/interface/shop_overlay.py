@@ -27,7 +27,7 @@ class ShopOverlay:
             {"name": "Mystery Mon", "price": 60, "sprite_path": "menu_sprites/menusprite1.png", "type": "monster",
              "template": {"name": "Mystery Mon", "hp": 60, "max_hp": 60, "level": 8, "sprite_path": "menu_sprites/menusprite1.png"}},
             {"name": "Heal Potion", "price": 35, "sprite_path": "ingame_ui/potion.png", "type": "item"},
-            {"name": "Strength Potion", "price": 40, "sprite_path": "ingame_ui/potion.png", "type": "item"},
+            {"name": "Strength Potion", "price": 40, "sprite_path": "ingame_ui/strpotion.png", "type": "item"},
             {"name": "Defense Potion", "price": 35, "sprite_path": "ingame_ui/potion.png", "type": "item"},
             {"name": "Glock", "price": 120, "sprite_path": "ingame_ui/glock_17_no_suppressor.png", "type": "item"},
         ]
@@ -46,10 +46,6 @@ class ShopOverlay:
         self.button_buy_hover = Sprite("UI/raw/UI_Flat_Button01a_2.png", (140, 44))
         self.button_sell_hover = Sprite("UI/raw/UI_Flat_Button01a_2.png", (140, 44))
         self.coin_bar = Sprite("UI/raw/UI_Flat_Bar01a.png", (220, 44))
-        # Pre-scale glock icon 1.5x for shop/backpack lists
-        self._icon_cache[("ingame_ui/glock_17_no_suppressor.png", (72, 72))] = pg.transform.smoothscale(
-            resource_manager.get_image("ingame_ui/glock_17_no_suppressor.png"), (72, 72)
-        )
 
     def open(self) -> None:
         self.visible = True
@@ -265,6 +261,13 @@ class ShopOverlay:
             surf = pg.Surface(size, pg.SRCALPHA)
             surf.fill((255, 255, 255))
         else:
+            # If this is the glock spritesheet (horizontal frames), take the first frame only
+            if "glock_17_no_suppressor" in path and image.get_width() > image.get_height():
+                frame_w = image.get_width() // 7 if image.get_width() >= 7 else image.get_width()
+                frame_h = image.get_height()
+                frame = pg.Surface((frame_w, frame_h), pg.SRCALPHA)
+                frame.blit(image, (0, 0), pg.Rect(0, 0, frame_w, frame_h))
+                image = frame
             surf = pg.transform.smoothscale(image, size)
         self._icon_cache[key] = surf
         return surf

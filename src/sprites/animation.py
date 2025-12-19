@@ -17,15 +17,19 @@ class Animation(Sprite):
         self, image_path: str,
         rows: list[str], n_keyframes: int,  # Row x Column for grids
         size: tuple[int, int],              # Size of the animation in rendering
-        loop: float = 1                     # loop in second
+        loop: float = 1,                    # loop in second
+        sheet_columns: int | None = None    # optional total columns in sheet (if wider than frames used)
     ):
         super().__init__(image_path)
         sheet_w, sheet_h = self.image.get_size()
-        frame_w = sheet_w // n_keyframes
+        columns = sheet_columns if sheet_columns is not None else n_keyframes
+        if columns <= 0:
+            columns = n_keyframes
+        frame_w = sheet_w // columns
         frame_h = sheet_h // len(rows)
         
-        if (len(rows) <= 0 or n_keyframes <= 0):
-            Logger.error("Invalid number of rows")
+        if (len(rows) <= 0 or n_keyframes <= 0 or columns <= 0):
+            Logger.error("Invalid number of rows/columns for animation sheet")
         
         self.animations = {}
         for r, name in enumerate(rows):

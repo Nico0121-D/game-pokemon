@@ -1,18 +1,148 @@
 [
-  { "name": "Orchynx",         "level": 12, "hp": 60, "max_hp": 60, "element": "Grass", "sprite_path": "menu_sprites/menusprite1.png" },
-  { "name": "Metalynx",        "level": 10, "hp": 55, "max_hp": 55, "element": "Grass", "sprite_path": "menu_sprites/menusprite2.png" },
-  { "name": "Mega Metalynx",   "level": 11, "hp": 52, "max_hp": 52, "element": "Grass", "sprite_path": "menu_sprites/menusprite3.png" },
-  { "name": "Chyinmunk",       "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite4.png" },
-  { "name": "Birbie",          "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite5.png" },
-  { "name": "Cubblfly",        "level":  9, "hp": 50, "max_hp": 50, "element": "Water", "sprite_path": "menu_sprites/menusprite6.png" },
-  { "name": "Raptorch",        "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite7.png" },
-  { "name": "Archilles",       "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite8.png" },
-  { "name": "Mega Archilles",  "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite9.png" },
-  { "name": "Grozard",         "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite10.png" },
-  { "name": "Tonemy",          "level":  9, "hp": 50, "max_hp": 50, "element": "Fire",  "sprite_path": "menu_sprites/menusprite11.png" },
-  { "name": "Eletux",          "level":  9, "hp": 50, "max_hp": 50, "element": "Water", "sprite_path": "menu_sprites/menusprite12.png" },
-  { "name": "Electruxo",       "level":  9, "hp": 50, "max_hp": 50, "element": "Water", "sprite_path": "menu_sprites/menusprite13.png" },
-  { "name": "Mega Electruxo",  "level":  9, "hp": 50, "max_hp": 50, "element": "Water", "sprite_path": "menu_sprites/menusprite14.png" },
-  { "name": "Cubbug",          "level":  9, "hp": 50, "max_hp": 50, "element": "Grass", "sprite_path": "menu_sprites/menusprite15.png" },
-  { "name": "Nimflora",        "level":  9, "hp": 50, "max_hp": 50, "element": "Grass", "sprite_path": "menu_sprites/menusprite16.png" }
+  {
+    "name": "Orchynx",
+    "level": 12,
+    "hp": 1200,
+    "max_hp": 1200,
+    "element": "Grass",
+    "sprite_path": "menu_sprites/menusprite1.png",
+    "attack": 6.0,
+    "defense": 3.6
+  },
+  {
+    "name": "Metalynx",
+    "level": 10,
+    "hp": 1800,
+    "max_hp": 1800,
+    "element": "Grass",
+    "sprite_path": "menu_sprites/menusprite2.png",
+    "attack": 9.0,
+    "defense": 5.4
+  },
+  {
+    "name": "Mega Metalynx",
+    "level": 11,
+    "hp": 2700,
+    "max_hp": 2700,
+    "element": "Grass",
+    "sprite_path": "menu_sprites/menusprite3.png",
+    "attack": 13.5,
+    "defense": 8.1
+  },
+  {
+    "name": "Chyinmunk",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite4.png"
+  },
+  {
+    "name": "Birbie",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite5.png"
+  },
+  {
+    "name": "Cubblfly",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Water",
+    "sprite_path": "menu_sprites/menusprite6.png"
+  },
+  {
+    "name": "Raptorch",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite7.png",
+    "attack": 4.5,
+    "defense": 2.7
+  },
+  {
+    "name": "Archilles",
+    "level": 9,
+    "hp": 1500,
+    "max_hp": 1500,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite8.png",
+    "attack": 6.8,
+    "defense": 4.1
+  },
+  {
+    "name": "Mega Archilles",
+    "level": 9,
+    "hp": 2240,
+    "max_hp": 2240,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite9.png",
+    "attack": 10.1,
+    "defense": 6.1
+  },
+  {
+    "name": "Grozard",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite10.png"
+  },
+  {
+    "name": "Tonemy",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Fire",
+    "sprite_path": "menu_sprites/menusprite11.png"
+  },
+  {
+    "name": "Eletux",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Water",
+    "sprite_path": "menu_sprites/menusprite12.png",
+    "attack": 4.5,
+    "defense": 2.7
+  },
+  {
+    "name": "Electruxo",
+    "level": 9,
+    "hp": 1500,
+    "max_hp": 1500,
+    "element": "Water",
+    "sprite_path": "menu_sprites/menusprite13.png",
+    "attack": 6.8,
+    "defense": 4.1
+  },
+  {
+    "name": "Mega Electruxo",
+    "level": 9,
+    "hp": 2240,
+    "max_hp": 2240,
+    "element": "Water",
+    "sprite_path": "menu_sprites/menusprite14.png",
+    "attack": 10.1,
+    "defense": 6.1
+  },
+  {
+    "name": "Cubbug",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Grass",
+    "sprite_path": "menu_sprites/menusprite15.png"
+  },
+  {
+    "name": "Nimflora",
+    "level": 9,
+    "hp": 1000,
+    "max_hp": 1000,
+    "element": "Grass",
+    "sprite_path": "menu_sprites/menusprite16.png"
+  }
 ]

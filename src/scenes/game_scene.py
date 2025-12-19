@@ -8,10 +8,11 @@ from src.core.wild_encounter import WildEncounterManager
 from src.scenes.scene import Scene
 from src.core import GameManager, OnlineManager
 from src.utils import Logger, PositionCamera, GameSettings, Position, Direction
-from src.core.services import sound_manager
+from src.utils.font_factory import FontFactory
+from src.core.services import sound_manager, resource_manager
 from src.sprites import Sprite, Animation
 from src.interface.components import GameOverlay, Button, Slider, BackpackPanel, Checkbox
-from src.core.services import scene_manager, sound_manager, input_manager
+from src.core.services import scene_manager, sound_manager, input_manager, resource_manager
 from src.interface.tai_xiu_overlay import TaiXiuOverlay
 from src.interface.slot_machine_overlay import SlotMachineOverlay
 from src.interface.shop_overlay import ShopOverlay
@@ -60,6 +61,12 @@ class GameScene(Scene):
         self._chat_bubbles: dict[int, tuple[str, float]] = {}
         self._chat_last_id = 0
         self._bubble_font = pg.font.SysFont("consolas", 18)
+        # Reward overlay fonts
+        self._reward_title_font = FontFactory.get(32)
+        self._reward_entry_font = FontFactory.get(24)
+        self._reward_small_font = FontFactory.get(20)
+        self._animated_props: list = []
+        self._animated_props_map: str | None = None
         self.audio_muted = GameSettings.MUTED
         self.save_path = "saves/game0.json"
         px, py = GameSettings.SCREEN_WIDTH // 2, GameSettings.SCREEN_HEIGHT * 3 // 4
@@ -157,6 +164,14 @@ class GameScene(Scene):
         self._battle_prompt: dict | None = None  # {"from": id, "party": [...]}
         self._last_battle_request_time = 0.0
         self._battle_prompt_btns: dict[str, pg.Rect] = {}
+        # Reward overlay after trainer battles
+        self.reward_overlay_visible = False
+        self.reward_data: dict[str, object] | None = None
+        self.reward_granted = False
+        self._reward_bgm_paused = False
+        self._reward_overlay_delay: float = 0.0
+        self._reward_jingle = None
+        self._reward_bgm_paused = False
         
     @override
     def enter(self) -> None:
@@ -171,6 +186,44 @@ class GameScene(Scene):
         
     @override
     def update(self, dt: float):
+        # Handle pending reward overlay before other updates
+        if self.reward_data and not self.reward_overlay_visible and self._reward_overlay_delay > 0:
+            self._reward_overlay_delay = max(0.0, self._reward_overlay_delay - dt)
+            if self._reward_overlay_delay == 0:
+                try:
+                    sound_manager.pause_all()
+                    self._reward_bgm_paused = True
+                    self._reward_jingle = sound_manager.play_sound(
+                        "winning.MP3", volume=min(1.0, GameSettings.AUDIO_VOLUME)
+                    )
+                except Exception:
+                    self._reward_bgm_paused = False
+                self.reward_overlay_visible = True
+        if self.reward_overlay_visible:
+            confirm = (
+                input_manager.key_pressed(pg.K_SPACE)
+                or input_manager.key_pressed(pg.K_RETURN)
+                or input_manager.mouse_pressed(1)
+            )
+            if confirm:
+                if not self.reward_granted:
+                    self._grant_reward()
+                    self.reward_granted = True
+                self.reward_overlay_visible = False
+                self.reward_data = None
+                self._reward_overlay_delay = 0.0
+                if self._reward_jingle:
+                    try:
+                        self._reward_jingle.stop()
+                    except Exception:
+                        pass
+                    self._reward_jingle = None
+                if getattr(self, "_reward_bgm_paused", False):
+                    try:
+                        sound_manager.resume_all()
+                    finally:
+                        self._reward_bgm_paused = False
+            return
         # Check if there is assigned next scene
         self.game_manager.try_switch_map()
         
@@ -180,6 +233,12 @@ class GameScene(Scene):
             # Suppress world hints while heal overlay is up
             self.shop_overlay.set_hint(None)
         self.mute_checkbox.checked = GameSettings.MUTED
+        # Always tick map animations so animated tiles play even when overlays are up
+        try:
+            if self.game_manager.current_map:
+                self.game_manager.current_map.update(dt)
+        except Exception:
+            pass
 
         # Chat toggle and processing first so input gating works this frame
         if self.chat_overlay:
@@ -272,7 +331,7 @@ class GameScene(Scene):
                     for npc in self.game_manager.current_heal_npcs:
                         if player_rect and npc.animation.rect.colliderect(player_rect):
                             if not self.heal_overlay.healing_mon:
-                                self.shop_overlay.set_hint("Press SPACE to heal Pokemon (100 coins)")
+                                self.shop_overlay.set_hint("Press SPACE to heal Pokemon")
                             else:
                                 self.shop_overlay.set_hint(None)
                             if input_manager.key_pressed(pg.K_SPACE) and not self.heal_overlay.healing_mon:
@@ -369,6 +428,13 @@ class GameScene(Scene):
             self._update_snow(dt)
         else:
             self._snow_particles.clear()
+        # Animated props for current map
+        self._ensure_animated_props()
+        for prop in self._animated_props:
+            try:
+                prop.update(dt)
+            except Exception:
+                pass
 
         # Update chat bubbles from chat log
         if self.online_manager:
@@ -418,6 +484,11 @@ class GameScene(Scene):
             self.game_manager.current_map.draw(screen, camera)
             if self.game_manager.current_map_key == "map2.tmx":
                 self._draw_snow(screen)
+            for prop in self._animated_props:
+                try:
+                    prop.draw(screen, camera)
+                except Exception:
+                    pass
             self.game_manager.player.draw(screen, camera)
         else:
             camera = PositionCamera(0, 0)
@@ -529,6 +600,8 @@ class GameScene(Scene):
             self.shop_overlay.draw_hint_world(screen)
         if self.chat_overlay:
             self.chat_overlay.draw(screen)
+        if self.reward_overlay_visible:
+            self._draw_reward_overlay(screen)
 
     def _open_setting_overlay(self) -> None:
         self.setting_slider.set_value(GameSettings.AUDIO_VOLUME * 100, fire_callback=False)
@@ -613,6 +686,72 @@ class GameScene(Scene):
         bg.fill((0, 0, 0, 140))
         bg.blit(surf, (5, 3))
         return bg
+
+    def _frames_from_sheet(self, sheet_path: str, tile_w: int, tile_h: int, columns: int, tile_ids: list[int], scale_to: tuple[int, int]) -> list[pg.Surface]:
+        frames = []
+        try:
+            sheet = resource_manager.get_image(sheet_path)
+            for tid in tile_ids:
+                row = tid // columns
+                col = tid % columns
+                rect = pg.Rect(col * tile_w, row * tile_h, tile_w, tile_h)
+                surf = pg.Surface((tile_w, tile_h), pg.SRCALPHA)
+                surf.blit(sheet, (0, 0), rect)
+                if scale_to:
+                    surf = pg.transform.smoothscale(surf, scale_to)
+                frames.append(surf)
+        except Exception:
+            return []
+        return frames
+
+    def _ensure_animated_props(self) -> None:
+        """Build animated map props for maps that need them."""
+        cur = getattr(self.game_manager, "current_map_key", None)
+        if cur == self._animated_props_map:
+            return
+        from src.sprites import AnimatedTimeBasedSprite
+        self._animated_props_map = cur
+        self._animated_props = []
+        if cur is None:
+            return
+        tile = GameSettings.TILE_SIZE
+        if "evo center" in cur:
+            # Light bulb animation from tileset sheet (8 frames, 16x16)
+            frames = self._frames_from_sheet(
+                "assets/maps/spriteSheet_lightBulbSmallAnimation_16x16.png",
+                16,
+                16,
+                columns=8,
+                tile_ids=list(range(8)),
+                scale_to=(tile, tile),
+            )
+            if frames:
+                for (tx, ty) in [(4, 5), (27, 6), (31, 6)]:
+                    anim = AnimatedTimeBasedSprite(
+                        frames=frames,
+                        frame_durations_ms=[100] * len(frames),
+                    )
+                    anim.set_pos(tx * tile, ty * tile)
+                    self._animated_props.append(anim)
+        elif cur == "dungeon.tmx":
+            # Liquid tile animation from dungeon water sheet (per TSX tile 47)
+            liquid_ids = [32, 32, 33, 36, 38, 42, 39, 40, 41, 32, 33, 34, 35, 36]
+            frames = self._frames_from_sheet(
+                "assets/maps/spriteSheet_tiledLiquids_16x16.png",
+                16,
+                16,
+                columns=16,
+                tile_ids=liquid_ids,
+                scale_to=(tile, tile),
+            )
+            if frames:
+                for (tx, ty) in [(18, 24), (16, 24)]:
+                    anim = AnimatedTimeBasedSprite(
+                        frames=frames,
+                        frame_durations_ms=[100] * len(frames),
+                    )
+                    anim.set_pos(tx * tile, ty * tile)
+                    self._animated_props.append(anim)
 
     def _draw_battle_prompt(self, screen: pg.Surface) -> None:
         if not self._battle_prompt:
@@ -757,6 +896,27 @@ class GameScene(Scene):
     def _select_monster(self, index: int) -> None:
         self.game_manager.bag.set_active_monster(index)
         self.backpack_panel.selected_index = index
+
+    def queue_reward(self, data: dict[str, object]) -> None:
+        """Queue a reward overlay to display back on the game scene."""
+        self.reward_data = data
+        self.reward_granted = False
+        self.just_battled = True
+        # Delay the overlay/jingle so prior SFX (e.g., gun) can finish
+        self._reward_overlay_delay = 0.8
+
+    def _grant_reward(self) -> None:
+        if not self.reward_data:
+            return
+        bag = self.game_manager.bag
+        coins = int(self.reward_data.get("coins", 0) or 0)
+        if coins:
+            bag.add_item("Coins", "ingame_ui/coin.png", coins)
+        for item in self.reward_data.get("items", []):
+            name = str(item.get("name", "Item"))
+            sprite_path = str(item.get("sprite_path", "ingame_ui/potion.png"))
+            count = int(item.get("count", 1) or 1)
+            bag.add_item(name, sprite_path, count)
 
     # Snow helpers ---------------------------------------------------
     def _update_snow(self, dt: float) -> None:
@@ -934,3 +1094,52 @@ class GameScene(Scene):
                     wpos = Position(float(pdata.get("x", 0)) + GameSettings.TILE_SIZE / 2,
                                     float(pdata.get("y", 0)) + GameSettings.TILE_SIZE / 2)
                     self._draw_chat_bubble_for_pos(screen, camera, wpos, text, self._bubble_font)
+
+    def _draw_reward_overlay(self, screen: pg.Surface) -> None:
+        overlay = pg.Surface((GameSettings.SCREEN_WIDTH, GameSettings.SCREEN_HEIGHT), pg.SRCALPHA)
+        overlay.fill((0, 0, 0, 180))
+        panel_w, panel_h = 540, 320
+        panel = pg.Rect(
+            GameSettings.SCREEN_WIDTH // 2 - panel_w // 2,
+            GameSettings.SCREEN_HEIGHT // 2 - panel_h // 2,
+            panel_w,
+            panel_h
+        )
+        pg.draw.rect(overlay, (240, 245, 255), panel, border_radius=18)
+        pg.draw.rect(overlay, (70, 94, 150), panel, width=3, border_radius=18)
+        enemy_name = ""
+        coins = 0
+        items: list[dict[str, object]] = []
+        if self.reward_data:
+            enemy_name = str(self.reward_data.get("enemy_name", "Trainer"))
+            coins = int(self.reward_data.get("coins", 0) or 0)
+            items = list(self.reward_data.get("items", []))
+        title = self._reward_title_font.render("Victory!", True, (24, 30, 52))
+        overlay.blit(title, (panel.centerx - title.get_width() // 2, panel.y + 16))
+        sub_txt = f"Defeated {enemy_name}" if enemy_name else "Defeated trainer"
+        subtitle = self._reward_small_font.render(sub_txt, True, (60, 70, 100))
+        overlay.blit(subtitle, (panel.centerx - subtitle.get_width() // 2, panel.y + 54))
+        y = panel.y + 100
+        coin_text = self._reward_entry_font.render(f"Coins: +{coins}", True, (20, 40, 70))
+        overlay.blit(coin_text, (panel.x + 40, y))
+        y += 52
+        if items:
+            overlay.blit(self._reward_entry_font.render("Items:", True, (20, 40, 70)), (panel.x + 40, y))
+            y += 40
+            for it in items:
+                name = str(it.get("name", "Item"))
+                count = int(it.get("count", 1) or 1)
+                path = str(it.get("sprite_path", "ingame_ui/potion.png"))
+                try:
+                    icon = resource_manager.get_image(path)
+                    icon = pg.transform.smoothscale(icon, (32, 32))
+                except Exception:
+                    icon = pg.Surface((32, 32), pg.SRCALPHA)
+                    icon.fill((200, 200, 200))
+                overlay.blit(icon, (panel.x + 50, y - 4))
+                line = self._reward_small_font.render(f"{name} x{count}", True, (40, 60, 90))
+                overlay.blit(line, (panel.x + 90, y))
+                y += 36
+        hint = self._reward_small_font.render("Press SPACE/ENTER or click to continue", True, (80, 90, 120))
+        overlay.blit(hint, (panel.centerx - hint.get_width() // 2, panel.bottom - 42))
+        screen.blit(overlay, (0, 0))

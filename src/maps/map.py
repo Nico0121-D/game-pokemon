@@ -1,8 +1,36 @@
 import pygame as pg
 import pytmx
+import xml.etree.ElementTree as ET
+from pathlib import Path
+try:
+    from pytmx.pytmx import GID_TRANS_FLIPX, GID_TRANS_FLIPY, GID_TRANS_ROT, GID_MASK, decode_gid, TileFlags
+except ImportError:
+    # Fallback for older pytmx without exported constants
+    GID_TRANS_FLIPX = 0x80000000
+    GID_TRANS_FLIPY = 0x40000000
+    GID_TRANS_ROT = 0x20000000
+    GID_MASK = 0xE0000000
+
+    class TileFlags:
+        def __init__(self, flipx: bool = False, flipy: bool = False, rot: bool = False):
+            self.flipx = flipx
+            self.flipy = flipy
+            self.rot = rot
+
+    def decode_gid(raw_gid: int):
+        if raw_gid < GID_TRANS_ROT:
+            return raw_gid, TileFlags()
+        return (
+            raw_gid & ~GID_MASK,
+            TileFlags(
+                raw_gid & GID_TRANS_FLIPX == GID_TRANS_FLIPX,
+                raw_gid & GID_TRANS_FLIPY == GID_TRANS_FLIPY,
+                raw_gid & GID_TRANS_ROT == GID_TRANS_ROT,
+            ),
+        )
 
 
-from src.utils import load_tmx, Position, GameSettings, PositionCamera, Teleport
+from src.utils import load_tmx, Position, GameSettings, PositionCamera, Teleport, Logger
 
 class Map:
     # Map Properties
@@ -21,22 +49,131 @@ class Map:
         self.tmxdata = load_tmx(path)
         self.spawn = spawn
         self.teleporters = tp
+        self._tile_props = dict(getattr(self.tmxdata, "tile_properties", {}))
+        self._load_tileset_animations()
+        self._tmx_update_error_logged = False
+        self._tmx_draw_error_logged = False
+        animated_count = sum(1 for p in self._tile_props.values() if p and "frames" in p)
+        Logger.info(f"Loaded {self.path_name} with {animated_count} animated tiles")
 
         pixel_w = self.tmxdata.width * GameSettings.TILE_SIZE
         pixel_h = self.tmxdata.height * GameSettings.TILE_SIZE
 
-        # Prebake the map
+        # Prebake surface for minimap
         self._surface = pg.Surface((pixel_w, pixel_h), pg.SRCALPHA)
-        self._render_all_layers(self._surface)
+        self._rebuild_surface()
         # Prebake the collision map
         self._collision_map = self._create_collision_map()
         self._wild_zones = self._create_wild_zones()
 
     def update(self, dt: float):
+        # No-op: we handle animated tile timing during draw using pygame time
         return
 
+    def _load_tileset_animations(self) -> None:
+        """Augment tile props with animations parsed directly from tileset XML (for tilesets pytmx misses)."""
+        base_dir = Path("assets/maps")
+        for ts in self.tmxdata.tilesets:
+            first_gid = getattr(ts, "firstgid", 0) or 0
+            src = getattr(ts, "source", "") or ""
+            candidates = []
+            # Try explicit source if it is a .tsx
+            if src.lower().endswith(".tsx"):
+                candidates.append(base_dir / src)
+            # Try matching by tileset name
+            candidates.append(base_dir / f"{ts.name}.tsx")
+            chosen = None
+            for c in candidates:
+                if c.exists():
+                    chosen = c
+                    break
+            if not chosen:
+                continue
+            try:
+                root = ET.parse(chosen).getroot()
+            except Exception:
+                continue
+            for tile_el in root.findall("tile"):
+                tile_id = tile_el.get("id")
+                if tile_id is None:
+                    continue
+                tile_gid = first_gid + int(tile_id)
+                anim_el = tile_el.find("animation")
+                if anim_el is None:
+                    continue
+                frames = []
+                for f in anim_el.findall("frame"):
+                    tileid = f.get("tileid")
+                    dur = f.get("duration")
+                    if tileid is None or dur is None:
+                        continue
+                    frame_gid = first_gid + int(tileid)
+                    frames.append(type("Frame", (), {"gid": frame_gid, "duration": int(dur)}))
+                if frames:
+                    props = self._tile_props.get(tile_gid, {})
+                    props["frames"] = frames
+                    self._tile_props[tile_gid] = props
+
+    def _get_tile_image(self, gid: int, tile_w: int, tile_h: int) -> pg.Surface | None:
+        """Resolve static or animated tile image for a gid."""
+        base_gid, flags = decode_gid(gid)
+        props = self._tile_props.get(base_gid, {})
+        frames = props.get("frames")
+        encoded_flags = (
+            (GID_TRANS_FLIPX if getattr(flags, "flipx", False) else 0)
+            | (GID_TRANS_FLIPY if getattr(flags, "flipy", False) else 0)
+            | (GID_TRANS_ROT if getattr(flags, "rot", False) else 0)
+        )
+        if frames:
+            # Compute frame based on total duration
+            now_ms = pg.time.get_ticks()
+            total = sum(f.duration for f in frames)
+            if total <= 0:
+                frame_gid = frames[0].gid
+            else:
+                mod = now_ms % total
+                accum = 0
+                frame_gid = frames[-1].gid
+                for f in frames:
+                    accum += f.duration
+                    if mod < accum:
+                        frame_gid = f.gid
+                        break
+            frame_gid |= encoded_flags
+            try:
+                image = self.tmxdata.get_tile_image_by_gid(frame_gid)
+            except Exception as exc:
+                if not self._tmx_draw_error_logged:
+                    Logger.warning(f"TMX draw failed for {self.path_name} (gid {frame_gid}): {exc}")
+                    self._tmx_draw_error_logged = True
+                return None
+        else:
+            try:
+                image = self.tmxdata.get_tile_image_by_gid(gid)
+            except Exception as exc:
+                if not self._tmx_draw_error_logged:
+                    Logger.warning(f"TMX draw failed for {self.path_name} (gid {gid}): {exc}")
+                    self._tmx_draw_error_logged = True
+                return None
+        if image is None:
+            return None
+        if (image.get_width(), image.get_height()) != (tile_w, tile_h):
+            image = pg.transform.scale(image, (tile_w, tile_h))
+        return image
+
     def draw(self, screen: pg.Surface, camera: PositionCamera):
-        screen.blit(self._surface, camera.transform_position(Position(0, 0)))
+        # Draw each visible tile layer fresh so animated tiles can update per frame.
+        tile_w = GameSettings.TILE_SIZE
+        tile_h = GameSettings.TILE_SIZE
+        for layer in self.tmxdata.visible_layers:
+            if isinstance(layer, pytmx.TiledTileLayer):
+                for x, y, gid in layer:
+                    if gid == 0:
+                        continue
+                    image = self._get_tile_image(gid, tile_w, tile_h)
+                    if image is None:
+                        continue
+                    screen.blit(image, camera.transform_rect(pg.Rect(x * tile_w, y * tile_h, tile_w, tile_h)))
         
         # Draw the hitboxes collision map
         if GameSettings.DRAW_HITBOXES:
@@ -98,6 +235,13 @@ class Map:
 
             image = pg.transform.scale(image, (GameSettings.TILE_SIZE, GameSettings.TILE_SIZE))
             target.blit(image, (x * GameSettings.TILE_SIZE, y * GameSettings.TILE_SIZE))
+
+    def _rebuild_surface(self) -> None:
+        """Rebuild the cached surface (used by minimap) with current tile frames."""
+        self._surface.fill((0, 0, 0, 0))
+        for layer in self.tmxdata.visible_layers:
+            if isinstance(layer, pytmx.TiledTileLayer):
+                self._render_tile_layer(self._surface, layer)
     
     def _create_collision_map(self) -> list[pg.Rect]:
         rects = []

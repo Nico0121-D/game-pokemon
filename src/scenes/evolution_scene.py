@@ -29,7 +29,8 @@ class EvolutionScene(Scene):
         self.chamber_up = self._safe_image("chamberup.png", (220, 260), fill=(90, 120, 180))
         self.chamber_down = self._safe_image("chamberdown.png", (220, 120), fill=(60, 90, 140))
         self.monitor = self._safe_image("monitor.png", (180, 90), fill=(240, 210, 60))
-        self.slot_frame = self._safe_image("UI/raw/UI_Flat_Frame03a.png", (160, 190), fill=(40, 60, 90))
+        self.slot_frame = self._safe_image("slot.png", (160, 190), fill=(40, 60, 90))
+        self.slot_hover = self._safe_image("slothoover.png", self.slot_frame.get_size(), fill=(60, 80, 110))
         self.button = self._safe_image("UI/raw/UI_Flat_Button01a_1.png", (180, 52), fill=(80, 140, 90))
         self.button_hover = self._safe_image("UI/raw/UI_Flat_Button01a_2.png", (180, 52), fill=(90, 160, 110))
         self._icon_cache = {}
@@ -139,6 +140,19 @@ class EvolutionScene(Scene):
         mouse_pos = input_manager.mouse_pos
         click = input_manager.mouse_pressed(1)
 
+        # Allow clicking a slot to clear selection
+        slot_w = self.slot_frame.get_width()
+        slot_h = self.slot_frame.get_height()
+        slot_y = GameSettings.SCREEN_HEIGHT - slot_h - 40
+        slot_x0 = GameSettings.SCREEN_WIDTH - (slot_w + 40) * 3 - 40
+        if click:
+            for i in range(3):
+                x = slot_x0 + i * (slot_w + 40)
+                slot_rect = pg.Rect(x, slot_y, slot_w, slot_h)
+                if slot_rect.collidepoint(mouse_pos) and self.selection_slots[i] is not None:
+                    self.selection_slots[i] = None
+                    break
+
         # Toggle list with choose button click
         choose_rect = self._choose_button_rect()
         if click and choose_rect.collidepoint(mouse_pos):
@@ -194,12 +208,15 @@ class EvolutionScene(Scene):
         slot_x0 = GameSettings.SCREEN_WIDTH - (slot_w + 40) * 3 - 40
         for i in range(3):
             x = slot_x0 + i * (slot_w + 40)
-            screen.blit(self.slot_frame, (x, slot_y))
+            slot_rect = pg.Rect(x, slot_y, slot_w, slot_h)
+            hover = slot_rect.collidepoint(input_manager.mouse_pos)
+            slot_surf = self.slot_hover if hover else self.slot_frame
+            screen.blit(slot_surf, slot_rect)
             mon = self.selection_slots[i]
             if mon:
                 icon = self._get_idle_frame(mon.get("sprite_path", ""), (120, 120))
                 if icon:
-                    rect = icon.get_rect(center=(x + slot_w // 2, slot_y + slot_h // 2))
+                    rect = icon.get_rect(center=slot_rect.center)
                     screen.blit(icon, rect)
         # Monitor/button
         if self._can_evolve():
@@ -411,13 +428,23 @@ class EvolutionScene(Scene):
                 break
         sprite_path = f"menu_sprites/menusprite{idx}.png" if idx else source.get("sprite_path", "menu_sprites/menusprite1.png") if source else "menu_sprites/menusprite1.png"
         level = source.get("level", 10) if source else 10
-        max_hp = source.get("max_hp", 60) if source else 60
+        # Scale stats by 1.5x over the source for evolved forms
+        factor = 1.5
+        base_hp = source.get("max_hp", source.get("hp", 60)) if source else 60
+        base_atk = float(source.get("attack", level * 0.025)) if source else level * 0.025
+        base_def = float(source.get("defense", level * 0.015)) if source else level * 0.015
+        max_hp = int(max(1, base_hp * factor))
+        hp = max_hp
+        attack = max(0.01, base_atk * factor)
+        defense = max(0.01, base_def * factor)
         return {
             "name": name,
             "level": level,
-            "hp": max_hp,
+            "hp": hp,
             "max_hp": max_hp,
             "sprite_path": sprite_path,
+            "attack": attack,
+            "defense": defense,
         }
 
     def _get_idle_frame(self, menu_path: str, size: tuple[int, int]) -> pg.Surface | None:

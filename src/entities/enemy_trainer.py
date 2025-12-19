@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import override
 
 from .entity import Entity
-from src.sprites import Sprite
+from src.sprites import Sprite, Animation
 from src.core import GameManager
 from src.core.services import input_manager, scene_manager
 from src.utils import GameSettings, Direction, Position, PositionCamera
@@ -41,8 +41,30 @@ class EnemyTrainer(Entity):
         level: int = 10,
         attack: float | None = None,
         defense: float | None = None,
+        sprite_path: str | None = None,
+        keyframes: int | None = None,
+        sprite_index: int | None = None,
+        sheet_columns: int | None = None,
+        battle_sprite_path: str | None = None,
+        boss_monster: dict | None = None,
     ) -> None:
         super().__init__(x, y, game_manager)
+        # Optional custom sprite sheet (defaults to ow1)
+        self.sprite_path = sprite_path
+        self.keyframes = keyframes if keyframes is not None else None
+        self.sheet_columns = sheet_columns if sheet_columns is not None else None
+        self.battle_sprite_path = battle_sprite_path
+        self.boss_monster = boss_monster
+        if sprite_path is not None:
+            frames = keyframes if keyframes is not None else 4
+            columns = sheet_columns if sheet_columns is not None else frames
+            self.animation = Animation(
+                sprite_path,
+                ["down", "left", "right", "up"],
+                frames,
+                (GameSettings.TILE_SIZE, GameSettings.TILE_SIZE),
+                sheet_columns=columns
+            )
         self.classification = classification
         self.max_tiles = max_tiles
         if classification == EnemyTrainerClassification.STATIONARY:
@@ -61,7 +83,7 @@ class EnemyTrainer(Entity):
         self.defense = defense if defense is not None else 0.003 * self.level
         self.name = f"Trainer Lv.{level}"
         # Element inference for battle modifiers/effects
-        self.sprite_index = getattr(self, "sprite_index", 3)
+        self.sprite_index = sprite_index if sprite_index is not None else getattr(self, "sprite_index", 3)
         self.element = SPRITE_ELEMENT_MAP.get(self.sprite_index)
 
     @override
@@ -150,6 +172,12 @@ class EnemyTrainer(Entity):
         level = int(data.get("level", 12))
         attack = data.get("attack")
         defense = data.get("defense")
+        sprite_path = data.get("sprite_path")
+        keyframes = data.get("keyframes")
+        sprite_index = data.get("sprite_index")
+        sheet_columns = data.get("sheet_columns")
+        battle_sprite_path = data.get("battle_sprite_path")
+        boss_monster = data.get("boss_monster")
         return cls(
             data["x"] * GameSettings.TILE_SIZE,
             data["y"] * GameSettings.TILE_SIZE,
@@ -160,6 +188,12 @@ class EnemyTrainer(Entity):
             level,
             attack,
             defense,
+            sprite_path,
+            keyframes,
+            sprite_index,
+            sheet_columns,
+            battle_sprite_path,
+            boss_monster,
         )
 
     @override
@@ -171,4 +205,16 @@ class EnemyTrainer(Entity):
         base["level"] = self.level
         base["attack"] = self.attack
         base["defense"] = self.defense
+        if getattr(self, "sprite_path", None):
+            base["sprite_path"] = self.sprite_path
+        if getattr(self, "keyframes", None):
+            base["keyframes"] = self.keyframes
+        if getattr(self, "sprite_index", None) is not None:
+            base["sprite_index"] = self.sprite_index
+        if getattr(self, "sheet_columns", None):
+            base["sheet_columns"] = self.sheet_columns
+        if getattr(self, "battle_sprite_path", None):
+            base["battle_sprite_path"] = self.battle_sprite_path
+        if getattr(self, "boss_monster", None):
+            base["boss_monster"] = self.boss_monster
         return base

@@ -138,6 +138,13 @@ class BackpackPanel(UIComponent):
             surf = pg.Surface(size, pg.SRCALPHA)
             surf.fill((255, 255, 255))
         else:
+            # If this is the glock sprite sheet (horizontal frames), take only the first frame
+            if "glock_17_no_suppressor" in path and image.get_width() > image.get_height():
+                frame_w = image.get_width() // 7 if image.get_width() >= 7 else image.get_width()
+                frame_h = image.get_height()
+                frame = pg.Surface((frame_w, frame_h), pg.SRCALPHA)
+                frame.blit(image, (0, 0), pg.Rect(0, 0, frame_w, frame_h))
+                image = frame
             surf = pg.transform.smoothscale(image, size)
         self._icon_cache[key] = surf
         return surf

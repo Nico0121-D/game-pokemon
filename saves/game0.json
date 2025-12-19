@@ -84,8 +84,9 @@
           "facing": "DOWN",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         },
         {
           "x": 54.0,
@@ -94,8 +95,9 @@
           "facing": "UP",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         },
         {
           "x": 31.0,
@@ -104,8 +106,9 @@
           "facing": "UP",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         }
       ],
       "shop_npcs": [],
@@ -210,6 +213,13 @@
           "destination": "map.tmx",
           "arrival_x": 58,
           "arrival_y": 15
+        },
+        {
+          "x": 62,
+          "y": 6,
+          "destination": "dungeon.tmx",
+          "arrival_x": 18,
+          "arrival_y": 24
         }
       ],
       "player": {
@@ -224,8 +234,9 @@
           "facing": "DOWN",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         },
         {
           "x": 36.0,
@@ -234,8 +245,9 @@
           "facing": "LEFT",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         },
         {
           "x": 60.0,
@@ -244,8 +256,9 @@
           "facing": "DOWN",
           "max_tiles": 2,
           "level": 12,
-          "attack": 0.06,
-          "defense": 0.036000000000000004
+          "attack": 13.5,
+          "defense": 8.1,
+          "sprite_index": 3
         }
       ],
       "shop_npcs": [],
@@ -422,233 +435,274 @@
       "shop_npcs": [],
       "gamble_npcs": [],
       "heal_npcs": []
+    },
+    {
+      "path": "dungeon.tmx",
+      "teleport": [
+        {
+          "x": 16,
+          "y": 24,
+          "destination": "map2.tmx",
+          "arrival_x": 62,
+          "arrival_y": 9
+        }
+      ],
+      "player": {
+        "x": 18,
+        "y": 24
+      },
+      "enemy_trainers": [
+        {
+          "x": 15.0,
+          "y": 9.0,
+          "classification": "stationary",
+          "facing": "DOWN",
+          "max_tiles": 2,
+          "level": 12,
+          "attack": 248.1,
+          "defense": 8.1,
+          "sprite_path": "character/owtrump.png",
+          "keyframes": 4,
+          "sprite_index": 1,
+          "battle_sprite_path": "sprites/mewtwosplit",
+          "boss_monster": {
+            "name": "Mewtwo",
+            "battle_sprite_path": "sprites/mewtwosplit",
+            "element": "psychic",
+            "multiplier": 1.5
+          }
+        }
+      ],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
     }
   ],
-  "current_map": "evo center 2st floor.tmx",
+  "current_map": "dungeon.tmx",
   "player": {
-    "x": 15.477847045233808,
-    "y": 24.397847045233576
+    "x": 16.21985714650121,
+    "y": 21.7551471862577
   },
   "bag": {
     "monsters": [
       {
         "name": "Orchynx",
-        "hp": 30,
-        "max_hp": 60,
+        "hp": 600,
+        "max_hp": 1200,
         "level": 12,
         "sprite_path": "menu_sprites/menusprite1.png",
-        "attack": 0.06,
-        "defense": 0.036000000000000004,
+        "attack": 6.0,
+        "defense": 3.6,
         "element": "Grass"
       },
       {
         "name": "Orchynx",
-        "hp": 30,
-        "max_hp": 60,
+        "hp": 600,
+        "max_hp": 1200,
         "level": 12,
         "sprite_path": "menu_sprites/menusprite1.png",
-        "attack": 0.06,
-        "defense": 0.036000000000000004,
+        "attack": 6.0,
+        "defense": 3.6,
         "element": "Grass"
       },
       {
         "name": "Orchynx",
-        "hp": 30,
-        "max_hp": 60,
+        "hp": 600,
+        "max_hp": 1200,
         "level": 12,
         "sprite_path": "menu_sprites/menusprite1.png",
-        "attack": 0.06,
-        "defense": 0.036000000000000004,
+        "attack": 6.0,
+        "defense": 3.6,
         "element": "Grass"
       },
       {
         "name": "Metalynx",
-        "hp": 55,
-        "max_hp": 55,
+        "hp": 1800,
+        "max_hp": 1800,
         "level": 10,
         "sprite_path": "menu_sprites/menusprite2.png",
-        "attack": 0.05,
-        "defense": 0.03,
+        "attack": 9.0,
+        "defense": 5.4,
         "element": "Grass"
       },
       {
         "name": "Metalynx",
-        "hp": 55,
-        "max_hp": 55,
+        "hp": 1800,
+        "max_hp": 1800,
         "level": 10,
         "sprite_path": "menu_sprites/menusprite2.png",
-        "attack": 0.05,
-        "defense": 0.03,
+        "attack": 9.0,
+        "defense": 5.4,
         "element": "Grass"
       },
       {
         "name": "Mega Metalynx",
-        "hp": 52,
-        "max_hp": 52,
+        "hp": 2700,
+        "max_hp": 2700,
         "level": 11,
         "sprite_path": "menu_sprites/menusprite3.png",
-        "attack": 0.055,
-        "defense": 0.033,
+        "attack": 13.5,
+        "defense": 8.1,
         "element": "Grass"
       },
       {
         "name": "Chyinmunk",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite4.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Fire"
       },
       {
         "name": "Birbie",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite5.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Fire"
       },
       {
         "name": "Cubblfly",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite6.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Water"
       },
       {
         "name": "Raptorch",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite7.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Fire"
       },
       {
         "name": "Archilles",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1500,
+        "max_hp": 1500,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite8.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 6.75,
+        "defense": 4.05,
         "element": "Fire"
       },
       {
         "name": "Mega Archilles",
-        "hp": 10,
-        "max_hp": 50,
+        "hp": 2240,
+        "max_hp": 2250,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite9.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 10.125,
+        "defense": 6.075,
         "element": "Fire"
       },
       {
         "name": "Grozard",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite10.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Fire"
       },
       {
         "name": "Tonemy",
-        "hp": 30,
-        "max_hp": 50,
+        "hp": 600,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite11.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Fire"
       },
       {
         "name": "Eletux",
-        "hp": 10,
-        "max_hp": 50,
+        "hp": 200,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite12.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Water"
       },
       {
         "name": "Eletux",
-        "hp": 10,
-        "max_hp": 50,
+        "hp": 200,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite12.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Water"
       },
-       {
+      {
         "name": "Eletux",
-        "hp": 10,
-        "max_hp": 50,
+        "hp": 200,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite12.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Water"
       },
       {
         "name": "Electruxo",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1500,
+        "max_hp": 1500,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite13.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 6.75,
+        "defense": 4.05,
         "element": "Water"
       },
-       {
+      {
         "name": "Electruxo",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1500,
+        "max_hp": 1500,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite13.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 6.75,
+        "defense": 4.05,
         "element": "Water"
       },
       {
         "name": "Mega Electruxo",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 2240,
+        "max_hp": 2250,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite14.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 10.125,
+        "defense": 6.075,
         "element": "Water"
       },
       {
         "name": "Cubbug",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite15.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Grass"
       },
       {
         "name": "Nimflora",
-        "hp": 50,
-        "max_hp": 50,
+        "hp": 1000,
+        "max_hp": 1000,
         "level": 9,
         "sprite_path": "menu_sprites/menusprite16.png",
-        "attack": 0.045,
-        "defense": 0.027,
+        "attack": 4.5,
+        "defense": 2.7,
         "element": "Grass"
       }
     ],
@@ -660,7 +714,7 @@
       },
       {
         "name": "Coins",
-        "count": 2998605,
+        "count": 2998895,
         "sprite_path": "ingame_ui/coin.png"
       },
       {
@@ -670,17 +724,17 @@
       },
       {
         "name": "Strength Potion",
-        "count": 1,
-        "sprite_path": "ingame_ui/potion.png"
+        "count": 2,
+        "sprite_path": "ingame_ui/strpotion.png"
       },
       {
         "name": "Heal Potion",
-        "count": 1,
+        "count": 2,
         "sprite_path": "ingame_ui/potion.png"
       },
       {
         "name": "Glock",
-        "count": 11,
+        "count": 10,
         "sprite_path": "ingame_ui/glock_17_no_suppressor.png"
       }
     ],

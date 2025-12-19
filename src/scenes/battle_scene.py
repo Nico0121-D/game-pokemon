@@ -1,22 +1,27 @@
 from __future__ import annotations
 import pygame as pg
+import math
+import re
+from pathlib import Path
 
 from src.scenes.scene import Scene
 from src.interface.components import Button
 from src.utils import GameSettings
 from src.utils.font_factory import FontFactory
 from src.core.services import scene_manager, sound_manager, input_manager, resource_manager
-from src.sprites import Sprite, Animation
+from src.sprites import Sprite, Animation, AnimatedTimeBasedSprite
 from src.utils import Logger
 from src.data.bag import _infer_element, SPRITE_ELEMENT_MAP, SPRITE_NAME_MAP
 from src.core.wild_encounter import WildBattleState
 from typing import override
-import math
 
 PLAYER_ATTACK_MULT = 0.025
 PLAYER_DEFENSE_MULT = 0.015
 ENEMY_ATTACK_MULT = 0.025
 ENEMY_DEFENSE_MULT = 0.015
+
+ASSETS_IMAGE_DIR = Path("assets") / "images"
+_GIF_CACHE: dict[str, tuple[list[pg.Surface], list[int]]] = {}
 
 
 def _infer_sprite_from_path(path: str) -> int:
@@ -25,6 +30,48 @@ def _infer_sprite_from_path(path: str) -> int:
         return int(digits) if digits else 1
     except Exception:
         return 1
+
+def _load_gif_frames(path: str, scale_to: tuple[int, int]) -> tuple[list[pg.Surface], list[int]]:
+    """
+    Load animation frames. If `path` is a directory under assets/images, load and sort all images inside,
+    reading per-frame delays from filenames like frame_000_delay-0.05s.gif. Otherwise, fall back to a single frame.
+    """
+    cache_key = f"{path}|{scale_to[0]}x{scale_to[1]}"
+    if cache_key in _GIF_CACHE:
+        return _GIF_CACHE[cache_key]
+    base = ASSETS_IMAGE_DIR / path
+    frames: list[pg.Surface] = []
+    durations: list[int] = []
+    if base.is_dir():
+        files = sorted(base.iterdir())
+        # Cap total frames to 30 to keep battle entry responsive
+        if len(files) > 30:
+            step = max(1, len(files) // 30)
+            files = files[::step][:30]
+        for fp in files:
+            if not fp.is_file():
+                continue
+            if fp.suffix.lower() not in {".png", ".gif", ".jpg", ".jpeg"}:
+                continue
+            rel_path = str(Path(path) / fp.name).replace("\\", "/")
+            img = resource_manager.get_image(rel_path)
+            surf = pg.transform.smoothscale(img, scale_to)
+            frames.append(surf)
+            dur_ms = 100
+            m = re.search(r"delay-([0-9]*\.?[0-9]+)s", fp.stem)
+            if m:
+                try:
+                    dur_ms = max(10, int(float(m.group(1)) * 1000))
+                except Exception:
+                    dur_ms = 100
+            durations.append(dur_ms)
+    if not frames:
+        img = resource_manager.get_image(path)
+        surf = pg.transform.smoothscale(img, scale_to)
+        frames = [surf]
+        durations = [100]
+    _GIF_CACHE[cache_key] = (frames, durations)
+    return _GIF_CACHE[cache_key]
 
 class BattleScene(Scene):
     def __init__(self) -> None:
@@ -159,6 +206,10 @@ class BattleScene(Scene):
         self._item_rect_cache: list[tuple[dict[str, object], pg.Rect]] = []
         self.item_scroll_offset = 0.0
         self.item_block_click = False
+        # Reward overlay after trainer victory
+        self.reward_overlay_visible = False
+        self.reward_granted = False
+        self.reward_data: dict[str, object] | None = None
         # Glock flash effect
         self.glock_flash = None
         self.glock_flash_timer = 0.0
@@ -210,27 +261,83 @@ class BattleScene(Scene):
         self._switch_rect_cache.clear()
         self.switch_scroll_offset = 0.0
         self._set_active_monster(active_index)
+        boss_cfg = getattr(self.current_enemy, "boss_monster", None)
+        boss_hp_override: int | None = None
+        custom_enemy_sprite = False
+        if boss_cfg:
+            best = self._player_best_stats()
+            mult = float(boss_cfg.get("multiplier", 1.5))
+            boss_name = boss_cfg.get("name", getattr(self.current_enemy, "name", "Enemy"))
+            setattr(self.current_enemy, "name", boss_name)
+            self.current_enemy_name = boss_name
+            best_level = max(1, best["level"])
+            self.current_enemy.level = int(best_level)
+            atk_base = best["attack"] if best["attack"] > 0 else best_level * ENEMY_ATTACK_MULT
+            def_base = best["defense"] if best["defense"] > 0 else best_level * ENEMY_DEFENSE_MULT
+            # Aim for ~5-hit KO: attack around player_defense + player_hp/5, also scaled by multiplier
+            player_hp_target = max(
+                float(self.player_monster.get("hp", 0)),
+                float(self.player_monster.get("max_hp", 0)),
+                1.0,
+            )
+            desired_damage = player_hp_target / 5.0
+            attack_for_5hit = def_base + desired_damage
+            scaled_attack = atk_base * mult
+            self.current_enemy.attack = max(1.0, attack_for_5hit, scaled_attack)
+            self.current_enemy.defense = max(0.05, def_base)
+            # Cap boss HP and reduce overall by one third to keep battles quick
+            raw_hp = max(best["max_hp"], best["hp"], 120)
+            reduced_hp = int(raw_hp * (2 / 3))
+            boss_hp_override = max(1, min(reduced_hp, 800))
+            boss_element = boss_cfg.get("element")
+            if boss_element:
+                setattr(self.current_enemy, "element", boss_element)
+            battle_sprite_path = boss_cfg.get("battle_sprite_path") or getattr(self.current_enemy, "battle_sprite_path", None)
+            if battle_sprite_path:
+                try:
+                    frames, durations = _load_gif_frames(battle_sprite_path, (240, 240))
+                    anim_idle = AnimatedTimeBasedSprite(frames=frames, frame_durations_ms=durations)
+                    anim_idle.rect = self.enemy_base_rect.copy()
+                    anim_idle.position = pg.Vector2(anim_idle.rect.topleft)
+                    self.enemy_idle = anim_idle
+                    # Separate instance for attack so states don't share accumulators
+                    anim_attack = AnimatedTimeBasedSprite(frames=frames.copy(), frame_durations_ms=durations.copy())
+                    anim_attack.rect = self.enemy_base_rect.copy()
+                    anim_attack.position = pg.Vector2(anim_attack.rect.topleft)
+                    self.enemy_attack = anim_attack
+                    custom_enemy_sprite = True
+                except Exception as exc:
+                    Logger.warning(f"Failed to load boss sprite {battle_sprite_path}: {exc}")
         enemy_idx = getattr(self.current_enemy, "sprite_index", 3)
         try:
             enemy_idx_int = int(enemy_idx)
         except (ValueError, TypeError):
             enemy_idx_int = 3
-        self.enemy_idle = Animation(f"sprites/sprite{enemy_idx_int}_idle.png", ["idle"], 4, (240, 240))
-        self.enemy_attack = Animation(f"sprites/sprite{enemy_idx_int}_attack.png", ["idle"], 4, (240, 240))
+        if not custom_enemy_sprite:
+            self.enemy_idle = Animation(f"sprites/sprite{enemy_idx_int}_idle.png", ["idle"], 4, (240, 240))
+            self.enemy_attack = Animation(f"sprites/sprite{enemy_idx_int}_attack.png", ["idle"], 4, (240, 240))
         self.enemy_idle.rect = self.enemy_base_rect.copy()
         self.enemy_attack.rect = self.enemy_base_rect.copy()
         self.enemy_anim = self.enemy_idle
         enemy_element = getattr(self.current_enemy, "element", None)
+        if boss_cfg and boss_cfg.get("element"):
+            enemy_element = boss_cfg.get("element")
         # Try to infer enemy element/name from sprite index if not provided
         if not enemy_element:
             enemy_element = SPRITE_ELEMENT_MAP.get(enemy_idx_int)
-        enemy_name = SPRITE_NAME_MAP.get(enemy_idx_int, getattr(enemy, "name", "Enemy"))
-        # propagate friendly name for UI
-        setattr(enemy, "name", enemy_name)
-        self.current_enemy_name = enemy_name
+        if boss_cfg:
+            enemy_name = getattr(enemy, "name", "Enemy")
+        else:
+            enemy_name = SPRITE_NAME_MAP.get(enemy_idx_int, getattr(enemy, "name", "Enemy"))
+            # propagate friendly name for UI
+            setattr(enemy, "name", enemy_name)
+            self.current_enemy_name = enemy_name
         self.enemy_attack_effects = self._attack_effect_frames_for_element(enemy_element, enemy_idx_int)
         self.player_hp = self.player_monster["hp"]
-        self.enemy_hp = 80 + (enemy.max_tiles or 2) * 20
+        if boss_hp_override is not None:
+            self.enemy_hp = boss_hp_override
+        else:
+            self.enemy_hp = 80 + (enemy.max_tiles or 2) * 20
         self.player_hp_display = 0.0
         self.enemy_hp_display = 0.0
         self.message = "Battle started!"
@@ -493,7 +600,6 @@ class BattleScene(Scene):
             self._draw_switch_overlay(screen)
         if self.item_mode:
             self._draw_item_overlay(screen)
-
     def _draw_status(self, screen: pg.Surface) -> None:
         if not self.player_monster:
             return
@@ -551,11 +657,10 @@ class BattleScene(Scene):
 
     def _buttons_ready(self) -> bool:
         return (
-            self.player_hp_display >= float(self.player_hp)
-            and self.enemy_hp_display >= float(self.enemy_hp)
-            and not self.wild_state.fleeing
+            not self.wild_state.fleeing
             and not self.wild_state.fled_done
             and not self.item_mode
+            and not self.pending_enemy_turn
         )
 
     def _draw_button_text(self, screen: pg.Surface, button: Button, text: str) -> None:
@@ -587,23 +692,26 @@ class BattleScene(Scene):
                     return
             except Exception:
                 pass
-        player_level = self.player_monster.get("level", 1)
-        attack_value = self.player_monster.get("attack", player_level * PLAYER_ATTACK_MULT) + self.player_attack_buff
-        enemy_level = self.wild_state.enemy_level(self)
-        enemy_defense = self.wild_state.enemy_defense(self, ENEMY_DEFENSE_MULT)
-        base_damage = max(1, int(math.ceil(attack_value - enemy_defense)))
         if self.wild_state.is_wild:
             enemy_mon = dict(self.wild_state.monster or {})
+            defender_name = enemy_mon.get("name") or self.wild_state.enemy_name(self)
         else:
             enemy_mon = {
                 "name": self.current_enemy_name,
                 "element": getattr(self.current_enemy, "element", None),
                 "sprite_index": getattr(self.current_enemy, "sprite_index", None),
             }
+            defender_name = enemy_mon.get("name", self.current_enemy_name)
+        player_level = self.player_monster.get("level", 1)
+        attack_value = self.player_monster.get("attack", player_level * PLAYER_ATTACK_MULT) + self.player_attack_buff
+        enemy_level = self.wild_state.enemy_level(self)
+        enemy_defense = self.wild_state.enemy_defense(self, ENEMY_DEFENSE_MULT)
+        attacker_name = self.player_monster.get("name", "") if self.player_monster else ""
+        base_damage = self._compute_damage(attack_value, enemy_defense, attacker_name, defender_name)
         modifier, eff_msg = self._elemental_modifier(self.player_monster, enemy_mon)
         enemy_damage = max(1, int(math.ceil(base_damage * modifier)))
         self.enemy_hp = max(0, self.enemy_hp - enemy_damage)
-        msg = f"You dealt {enemy_damage} damage!"
+        msg = f"You dealt {enemy_damage} damage."
         if eff_msg:
             msg = f"{msg} {eff_msg}"
         self.message = msg
@@ -640,11 +748,14 @@ class BattleScene(Scene):
         if self.wild_state.fleeing or self.wild_state.fled_done:
             return
         self.pending_enemy_turn = False
-        enemy_level = self.wild_state.enemy_level(self)
         attack_value = self.wild_state.enemy_attack(self, ENEMY_ATTACK_MULT)
         player_level = self.player_monster.get("level", 1)
         player_defense = self.player_monster.get("defense", player_level * PLAYER_DEFENSE_MULT) * self.player_defense_mult
-        base_damage = max(1, int(math.ceil(attack_value - player_defense)))
+        attacker_name = self.current_enemy_name if self.current_enemy_name else ""
+        enemy_idx = getattr(self.current_enemy, "sprite_index", None)
+        enemy_species = SPRITE_NAME_MAP.get(int(enemy_idx)) if enemy_idx is not None else attacker_name
+        defender_name = self.player_monster.get("name", "") if self.player_monster else ""
+        base_damage = self._compute_damage(attack_value, player_defense, enemy_species or attacker_name, defender_name)
         if self.wild_state.is_wild:
             enemy_mon = dict(self.wild_state.monster or {})
         else:
@@ -656,7 +767,8 @@ class BattleScene(Scene):
         modifier, eff_msg = self._elemental_modifier(enemy_mon, self.player_monster)
         damage = max(1, int(math.ceil(base_damage * modifier)))
         self.player_hp = max(0, self.player_hp - damage)
-        msg = f"{self.current_enemy_name} hit you for {damage}!"
+        target_name = self.player_monster.get("name", "you") if self.player_monster else "you"
+        msg = f"{self.current_enemy_name} dealt {damage} damage to {target_name}."
         if eff_msg:
             msg = f"{msg} {eff_msg}"
         self.message = msg
@@ -703,6 +815,26 @@ class BattleScene(Scene):
     def _end_battle(self, victory: bool) -> None:
         if victory and self.current_enemy:
             self.current_enemy.defeated = True
+            reward_data = self._build_reward_data()
+            try:
+                game_scene = scene_manager.get_scene("game")
+                if game_scene and hasattr(game_scene, "queue_reward"):
+                    game_scene.queue_reward(reward_data)
+                    setattr(game_scene, "just_battled", True)
+            except Exception:
+                pass
+            self.active = False
+            self.switch_mode = False
+            self.item_mode = False
+            self.switch_forced = False
+            self.switch_options.clear()
+            self._switch_rect_cache.clear()
+            self._item_rect_cache.clear()
+            self.attack_target = None
+            self.current_enemy = None
+            self.wild_state.reset()
+            scene_manager.change_scene("game")
+            return
         self.active = False
         self.switch_mode = False
         self.item_mode = False
@@ -715,7 +847,51 @@ class BattleScene(Scene):
         self.wild_state.reset()
         scene_manager.get_scene('game').__setattr__('just_battled',True)
         scene_manager.change_scene("game")
-        
+
+    def _class_stage(self, name: str) -> int:
+        """Return evolutionary stage index (0 base, 1 mid, 2 final) for known chains."""
+        chains = [
+            ["Orchynx", "Metalynx", "Mega Metalynx"],
+            ["Raptorch", "Archilles", "Mega Archilles"],
+            ["Eletux", "Electruxo", "Mega Electruxo"],
+        ]
+        for chain in chains:
+            if name in chain:
+                return min(2, chain.index(name))
+        return 0
+
+    def _class_multiplier(self, name: str) -> float:
+        return [1.0, 1.25, 1.5][self._class_stage(name)] if name else 1.0
+
+    def _compute_damage(self, attack_value: float, defense_value: float, attacker_name: str = "", defender_name: str = "") -> int:
+        """
+        Compute damage with class-based multiplier and stage advantage.
+        - Attack scaled by attacker class (base/mid/final).
+        - If attacker is lower stage than defender, damage is reduced; if higher, slightly boosted.
+        """
+        att_stage = self._class_stage(attacker_name) if attacker_name else 0
+        def_stage = self._class_stage(defender_name) if defender_name else 0
+        class_mult = [1.0, 1.25, 1.5][att_stage]
+        scaled_atk = attack_value * class_mult
+        base = scaled_atk * 1.2 - defense_value * 0.5
+        floor = scaled_atk * 0.2  # ensure some scaling even if defense is high
+        dmg = max(base, floor, 1.0)
+        stage_diff = att_stage - def_stage
+        if stage_diff < 0:
+            dmg *= 0.85 ** abs(stage_diff)
+        elif stage_diff > 0:
+            dmg *= 1.1 ** stage_diff
+        return max(1, int(math.ceil(dmg)))
+
+    def _build_reward_data(self) -> dict[str, object]:
+        enemy_name = getattr(self.current_enemy, "name", "Trainer") if self.current_enemy else "Trainer"
+        level = int(getattr(self.current_enemy, "level", 12) or 12)
+        coins = max(100, 50 + level * 20)
+        items: list[dict[str, object]] = [
+            {"name": "Heal Potion", "sprite_path": "ingame_ui/potion.png", "count": 1},
+            {"name": "Strength Potion", "sprite_path": "ingame_ui/strpotion.png", "count": 1},
+        ]
+        return {"enemy_name": enemy_name, "coins": coins, "items": items}
 
     def _start_attack_anim(self, target: str) -> None:
         self.attack_anim_timer = 0.5
@@ -1080,6 +1256,46 @@ class BattleScene(Scene):
         hint = self._small_font.render("Right-click or press Esc to cancel.", True, (70, 76, 110))
         screen.blit(hint, (panel.centerx - hint.get_width() // 2, panel.bottom - 36))
 
+    def _draw_reward_overlay(self, screen: pg.Surface) -> None:
+        self._overlay_surface.fill((0, 0, 0, 170))
+        screen.blit(self._overlay_surface, (0, 0))
+        panel_w, panel_h = 520, 320
+        panel = pg.Rect(
+            GameSettings.SCREEN_WIDTH // 2 - panel_w // 2,
+            GameSettings.SCREEN_HEIGHT // 2 - panel_h // 2,
+            panel_w,
+            panel_h
+        )
+        pg.draw.rect(screen, (240, 245, 255), panel, border_radius=18)
+        pg.draw.rect(screen, (70, 94, 150), panel, width=3, border_radius=18)
+        enemy_name = ""
+        coins = 0
+        items = []
+        if self.reward_data:
+            enemy_name = str(self.reward_data.get("enemy_name", "Trainer"))
+            coins = int(self.reward_data.get("coins", 0) or 0)
+            items = list(self.reward_data.get("items", []))
+        title = self._font.render("Victory!", True, (24, 30, 52))
+        screen.blit(title, (panel.centerx - title.get_width() // 2, panel.y + 16))
+        sub_txt = f"Defeated {enemy_name}" if enemy_name else "Defeated trainer"
+        subtitle = self._small_font.render(sub_txt, True, (60, 70, 100))
+        screen.blit(subtitle, (panel.centerx - subtitle.get_width() // 2, panel.y + 56))
+        y = panel.y + 110
+        coin_text = self._entry_font.render(f"Coins: +{coins}", True, (20, 40, 70))
+        screen.blit(coin_text, (panel.x + 40, y))
+        y += 44
+        if items:
+            screen.blit(self._entry_font.render("Items:", True, (20, 40, 70)), (panel.x + 40, y))
+            y += 32
+            for it in items:
+                name = str(it.get("name", "Item"))
+                count = int(it.get("count", 1) or 1)
+                line = self._small_font.render(f"- {name} x{count}", True, (40, 60, 90))
+                screen.blit(line, (panel.x + 60, y))
+                y += 26
+        hint = self._small_font.render("Press SPACE/ENTER or click to continue", True, (80, 90, 120))
+        screen.blit(hint, (panel.centerx - hint.get_width() // 2, panel.bottom - 46))
+
     def _draw_item_card(self, surface: pg.Surface, rect: pg.Rect, item: dict[str, object], hovered: bool) -> None:
         base_color = (35, 45, 70)
         border_color = (90, 120, 190)
@@ -1372,6 +1588,19 @@ class BattleScene(Scene):
         except ValueError:
             return 1
 
+    def _player_best_stats(self) -> dict[str, float]:
+        """Return max hp/attack/defense/level across player's party."""
+        best = {"hp": 0.0, "max_hp": 0.0, "attack": 0.0, "defense": 0.0, "level": 1.0}
+        if not self.bag_ref:
+            return best
+        for mon in self.bag_ref.monsters:
+            best["hp"] = max(best["hp"], float(mon.get("hp", 0)))
+            best["max_hp"] = max(best["max_hp"], float(mon.get("max_hp", mon.get("hp", 0))))
+            best["attack"] = max(best["attack"], float(mon.get("attack", 0)))
+            best["defense"] = max(best["defense"], float(mon.get("defense", 0)))
+            best["level"] = max(best["level"], float(mon.get("level", 1)))
+        return best
+
     def _get_switch_icon(self, path: str, size: tuple[int, int]) -> pg.Surface:
         key = (path, size)
         cached = self._switch_icon_cache.get(key)
@@ -1391,9 +1620,8 @@ class BattleScene(Scene):
                 frame_h = image.get_height()
                 frame = pg.Surface((frame_w, frame_h), pg.SRCALPHA)
                 frame.blit(image, (0, 0), pg.Rect(0, 0, frame_w, frame_h))
-                surf = pg.transform.smoothscale(frame, size)
-            else:
-                surf = pg.transform.smoothscale(image, size)
+                image = frame
+            surf = pg.transform.smoothscale(image, size)
         self._switch_icon_cache[key] = surf
         return surf
 

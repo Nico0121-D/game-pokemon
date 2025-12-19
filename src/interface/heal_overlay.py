@@ -1,20 +1,20 @@
 from __future__ import annotations
 import pygame as pg
 
-from src.core.services import input_manager, resource_manager
+from src.core.services import input_manager, resource_manager, sound_manager
 from src.utils import GameSettings
 from src.utils.font_factory import FontFactory
 from src.sprites import Sprite
 
 
 class HealOverlay:
-    """Overlay to heal individual Pokemon for 100 coins each."""
+    """Overlay to heal individual Pokemon for free."""
 
     def __init__(self, bag):
         self.bag = bag
         self.visible = False
         self.selection = 0
-        self.cost = 100
+        self.cost = 0
         self._font = FontFactory.get(28)
         self._small = FontFactory.get(14)
         self._backdrop = pg.Surface((GameSettings.SCREEN_WIDTH, GameSettings.SCREEN_HEIGHT), pg.SRCALPHA)
@@ -32,6 +32,7 @@ class HealOverlay:
         self.heal_hp_start: float = 0.0
         self.just_opened: bool = False
         self.show_list: bool = True
+        self._bgm_paused: bool = False
 
     def open(self) -> None:
         self.visible = True
@@ -44,6 +45,12 @@ class HealOverlay:
 
     def close(self) -> None:
         self.visible = False
+        # Ensure music resumes if we paused it for healing
+        if self._bgm_paused:
+            try:
+                sound_manager.resume_all()
+            finally:
+                self._bgm_paused = False
 
     def update(self, dt: float) -> None:
         if not self.visible:
@@ -66,6 +73,11 @@ class HealOverlay:
             if self.heal_anim_timer >= self.heal_anim_duration:
                 self.healing_mon = None
                 self.show_list = True
+                if self._bgm_paused:
+                    try:
+                        sound_manager.resume_all()
+                    finally:
+                        self._bgm_paused = False
             return
         # Scroll control
         scroll_delta = 0.0
@@ -105,14 +117,19 @@ class HealOverlay:
             self.healing_mon["hp"] = min(new_hp, self.healing_mon.get("max_hp", new_hp))
 
     def _heal_mon(self, mon: dict) -> None:
-        coins = self.bag.get_item_count("Coins")
-        if coins < self.cost:
-            return
         # Skip if already full HP
         if mon.get("hp", 0) >= mon.get("max_hp", mon.get("hp", 0)):
             return
-        # Deduct and heal
-        self.bag.add_item("Coins", "ingame_ui/coin.png", -self.cost)
+        # Deduct coins only if a non-zero cost is configured
+        if self.cost > 0:
+            self.bag.add_item("Coins", "ingame_ui/coin.png", -self.cost)
+        try:
+            # Pause background music during the heal sound to keep it clear
+            sound_manager.pause_all()
+            self._bgm_paused = True
+            sound_manager.play_sound("Health Bar Fill Sound Effect.mp3", volume=1.0, speed=3.0)
+        except Exception:
+            self._bgm_paused = False
         self.healing_mon = mon
         self.heal_hp_start = mon.get("hp", 0)
         self.heal_anim_timer = 0.0
