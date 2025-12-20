@@ -129,6 +129,7 @@ class BattleScene(Scene):
         self._font = FontFactory.get(36)
         self._small_font = FontFactory.get(28)
         self._entry_font = FontFactory.get(24)
+        self._defeat_font = FontFactory.get(72)
         self.hp_bar_base = Sprite("UI/raw/UI_Flat_Bar06a.png", (280, 24))
         self.hp_bar_fill = Sprite("UI/raw/UI_Flat_BarFill01a.png", (280, 24))
         self.player_banner = Sprite("UI/raw/UI_Flat_Banner04a.png", (320, 60))
@@ -633,11 +634,17 @@ class BattleScene(Scene):
             alpha = min(255, int(255 * (self.defeat_timer / max(0.001, self.defeat_duration))))
             self._overlay_surface.fill((0, 0, 0, alpha))
             screen.blit(self._overlay_surface, (0, 0))
+            center = (GameSettings.SCREEN_WIDTH // 2, GameSettings.SCREEN_HEIGHT // 2)
             if self.defeat_image:
                 img = self.defeat_image.image.copy()
                 img.set_alpha(alpha)
-                rect = img.get_rect(center=(GameSettings.SCREEN_WIDTH // 2, GameSettings.SCREEN_HEIGHT // 2))
+                rect = img.get_rect(center=center)
                 screen.blit(img, rect)
+            else:
+                txt = self._defeat_font.render("YOU DIED", True, (220, 40, 40))
+                txt.set_alpha(alpha)
+                rect = txt.get_rect(center=center)
+                screen.blit(txt, rect)
     def _draw_status(self, screen: pg.Surface) -> None:
         if not self.player_monster:
             return

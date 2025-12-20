@@ -151,8 +151,12 @@ def default_nav_places(game_manager) -> list[tuple[str, str, Position]]:
         "map3.tmx": "Hell",
         "gym.tmx": "Gym",
         "gym2.tmx": "Gym 2",
+        "gym3.tmx": "Gym 3",
         "shop1.tmx": "Shop 1",
         "shop2.tmx": "Shop 2",
+        "shop3.tmx": "Shop 3",
+        "dungeon.tmx": "Dungeon",
+        "evo center 2st floor.tmx": "Evo Center",
         "fort.tmx": "Fort",
         "health center 1st floor.tmx": "Health Center",
     }
