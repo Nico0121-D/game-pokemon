@@ -51,6 +51,7 @@ class RailwaySystem:
             (54, 43, "Castle"),
         ]
         self._rest_stop_idx = 1  # default park at Gym stop
+        self._pending_dest_idx: int | None = None
         self._cart_frames = self._load_cart_frames()
         self._font = FontFactory.get(20)
         self._initialized = False
@@ -100,9 +101,10 @@ class RailwaySystem:
         self.cached_map_key = map_key
         # Park cart at default stop when idle
         if not self.active and 0 <= self._rest_stop_idx < len(self.stops):
-            rest_tile = (self.stops[self._rest_stop_idx][0], self.stops[self._rest_stop_idx][1])
+            rest_tile = self._stop_track_tile(self._rest_stop_idx)
             self.cart_pos = pg.Vector2(self._tile_center(rest_tile))
             self.cart_dir = pg.Vector2(1, 0)  # default horizontal pose
+            self._pending_dest_idx = self._rest_stop_idx
         self._initialized = True
 
     def _closest_track(self, tile: tuple[int, int], max_dist: int = 12) -> tuple[int, int] | None:
@@ -120,17 +122,27 @@ class RailwaySystem:
             return best
         return None
 
-    def _path_between(self, start: tuple[int, int], goal: tuple[int, int]) -> list[tuple[int, int]]:
-        """BFS on track graph."""
+    def _cart_rect(self) -> pg.Rect:
+        """Rough cart bounds for collision/prompt checks."""
+        size = int(GameSettings.TILE_SIZE * 1.2)
+        rect = pg.Rect(0, 0, size, size)
+        rect.center = (int(self.cart_pos.x), int(self.cart_pos.y))
+        return rect
+
+    def _path_between(self, start: tuple[int, int], goal: tuple[int, int], forbid: set[tuple[int, int]] | None = None) -> list[tuple[int, int]]:
+        """BFS on track graph, optionally avoiding forbidden tiles."""
         if start not in self.graph or goal not in self.graph:
             return []
         q: deque[tuple[int, int]] = deque([start])
         prev: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
+        blocked = forbid or set()
         while q:
             cur = q.popleft()
             if cur == goal:
                 break
             for n in self.graph.get(cur, []):
+                if n in blocked:
+                    continue
                 if n not in prev:
                     prev[n] = cur
                     q.append(n)
@@ -164,6 +176,22 @@ class RailwaySystem:
                 best = i
         return best
 
+    def _cart_stop_index(self, max_dist: int = 4) -> int | None:
+        """Return nearest stop index to the cart (tolerates slight offsets)."""
+        cart_tile = (
+            int(self.cart_pos.x // GameSettings.TILE_SIZE),
+            int(self.cart_pos.y // GameSettings.TILE_SIZE),
+        )
+        return self._nearest_stop_index(cart_tile, max_dist=max_dist)
+
+    def _stop_track_tile(self, stop_idx: int) -> tuple[int, int]:
+        """Return the closest railway tile for a given stop index."""
+        if not (0 <= stop_idx < len(self.stops)):
+            return (0, 0)
+        sx, sy, _ = self.stops[stop_idx]
+        snapped = self._closest_track((sx, sy)) or (sx, sy)
+        return snapped
+
     def try_start(self, player) -> bool:
         """Start a ride if the player is standing on a stop on map3."""
         if self.active or self.game_manager.current_map_key != "map3.tmx":
@@ -178,9 +206,21 @@ class RailwaySystem:
         tile_y = int(cy // GameSettings.TILE_SIZE)
         stop_idx = self._current_stop_index((tile_x, tile_y))
         if stop_idx is None:
-            stop_idx = self._nearest_stop_index((tile_x, tile_y))
+            stop_idx = self._nearest_stop_index((tile_x, tile_y), max_dist=4)
             if stop_idx is None:
                 return False
+        cart_stop_idx = self._cart_stop_index(max_dist=4)
+        if cart_stop_idx is None or cart_stop_idx != stop_idx:
+            # Only allow starting when the cart is parked at this stop
+            return False
+        # Require player to actually be colliding with the parked cart
+        cart_rect = self._cart_rect()
+        player_rect = getattr(getattr(player, "animation", None), "rect", None)
+        if player_rect is None:
+            player_rect = pg.Rect(player.position.x, player.position.y, GameSettings.TILE_SIZE, GameSettings.TILE_SIZE)
+        expand = max(8, GameSettings.TILE_SIZE // 2)
+        if not cart_rect.inflate(expand, expand).colliderect(player_rect):
+            return False
         dest_idx = (stop_idx + 1) % len(self.stops)
         start_tile = (tile_x, tile_y)
         dest_tile = (self.stops[dest_idx][0], self.stops[dest_idx][1])
@@ -194,7 +234,7 @@ class RailwaySystem:
             dest_tile = self._closest_track(dest_tile)
             if dest_tile is None or dest_tile not in self.track_tiles:
                 return False
-        raw_path = self._path_between(start_tile, dest_tile)
+        raw_path = self._path_between(start_tile, dest_tile, forbid=None)
         if len(raw_path) < 2:
             return False
         centers = [self._tile_center(t) for t in raw_path]
@@ -205,6 +245,7 @@ class RailwaySystem:
         if self.cart_dir.length_squared() > 0:
             self.cart_dir = self.cart_dir.normalize()
         self.active = True
+        self._pending_dest_idx = dest_idx
         # Place player in the cart
         self._snap_player_to_cart(player)
         return True
@@ -230,9 +271,20 @@ class RailwaySystem:
         self._ensure_tracks()
         if not self.active:
             self._update_prompt(player)
+            # Snap cart to parked stop center if not already aligned
+            if self._pending_dest_idx is not None and 0 <= self._pending_dest_idx < len(self.stops):
+                track_tile = self._stop_track_tile(self._pending_dest_idx)
+                desired = pg.Vector2(self._tile_center(track_tile))
+                if (self.cart_pos - desired).length_squared() > 1:
+                    self.cart_pos = desired
+                    self.cart_dir = pg.Vector2(1, 0)
             return
         if self.segment_idx >= len(self.path) - 1:
             self.active = False
+            if self._pending_dest_idx is not None and 0 <= self._pending_dest_idx < len(self.stops):
+                track_tile = self._stop_track_tile(self._pending_dest_idx)
+                self.cart_pos = pg.Vector2(self._tile_center(track_tile))
+                self.cart_dir = pg.Vector2(1, 0)
             self._update_prompt(player)
             return
         start = pg.Vector2(self.path[self.segment_idx])
@@ -261,6 +313,20 @@ class RailwaySystem:
         tile_y = int(player.position.y // GameSettings.TILE_SIZE)
         idx = self._current_stop_index((tile_x, tile_y))
         if idx is None:
+            idx = self._nearest_stop_index((tile_x, tile_y), max_dist=4)
+            if idx is None:
+                self.prompt = None
+                return
+        cart_stop_idx = self._cart_stop_index(max_dist=4)
+        if cart_stop_idx is None or cart_stop_idx != idx:
+            self.prompt = None
+            return
+        cart_rect = self._cart_rect()
+        player_rect = getattr(getattr(player, "animation", None), "rect", None)
+        if player_rect is None:
+            player_rect = pg.Rect(player.position.x, player.position.y, GameSettings.TILE_SIZE, GameSettings.TILE_SIZE)
+        expand = max(8, GameSettings.TILE_SIZE // 2)
+        if not cart_rect.inflate(expand, expand).colliderect(player_rect):
             self.prompt = None
             return
         dest_idx = (idx + 1) % len(self.stops)
@@ -469,8 +535,7 @@ class GameScene(Scene):
         
     @override
     def exit(self) -> None:
-        if self.online_manager:
-            self.online_manager.exit()
+        pass
         
     @override
     def update(self, dt: float):
@@ -694,6 +759,17 @@ class GameScene(Scene):
                                 self.slot_overlay.open()
                             hint_set = True
                             break
+                if not hint_set and self.game_manager.current_map.path_name.endswith("shop3.tmx") and player_rect:
+                    tile_size = GameSettings.TILE_SIZE
+                    slot_tiles = [(27, 10), (27, 11), (27, 12)]
+                    for tx, ty in slot_tiles:
+                        rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size).inflate(4, 4)
+                        if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
+                            self.shop_overlay.set_hint("Press SPACE to use the slot machine")
+                            if input_manager.key_pressed(pg.K_SPACE):
+                                self.slot_overlay.open()
+                            hint_set = True
+                            break
             for enemy in self.game_manager.current_enemy_trainers:
                 if getattr(enemy, "defeated", False):
                     continue
@@ -873,6 +949,19 @@ class GameScene(Scene):
             if getattr(enemy, "defeated", False):
                 continue
             enemy.draw(screen, camera)
+        # Show boss encounter hint when detected
+        boss_msg = None
+        for enemy in self.game_manager.current_enemy_trainers:
+            if getattr(enemy, "defeated", False):
+                continue
+            if getattr(enemy, "detected", False) and getattr(enemy, "detection_message", None):
+                boss_msg = enemy.detection_message
+                break
+        if boss_msg:
+            hint = self._small_hint(boss_msg)
+            pos_x = (GameSettings.SCREEN_WIDTH - hint.get_width()) // 2
+            pos_y = GameSettings.SCREEN_HEIGHT - hint.get_height() - 32
+            screen.blit(hint, (pos_x, pos_y))
         # Chat bubbles above players (local + online)
         self._draw_chat_bubbles(screen, camera)
 

@@ -1,3 +1,5 @@
 pygame
 pytmx
 requests
+numpy
+websockets

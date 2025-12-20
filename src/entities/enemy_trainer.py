@@ -47,6 +47,7 @@ class EnemyTrainer(Entity):
         sheet_columns: int | None = None,
         battle_sprite_path: str | None = None,
         boss_monster: dict | None = None,
+        detection_message: str | None = None,
     ) -> None:
         super().__init__(x, y, game_manager)
         # Optional custom sprite sheet (defaults to ow1)
@@ -85,6 +86,7 @@ class EnemyTrainer(Entity):
         # Element inference for battle modifiers/effects
         self.sprite_index = sprite_index if sprite_index is not None else getattr(self, "sprite_index", 3)
         self.element = SPRITE_ELEMENT_MAP.get(self.sprite_index)
+        self.detection_message = detection_message
 
     @override
     def update(self, dt: float) -> None:
@@ -178,6 +180,7 @@ class EnemyTrainer(Entity):
         sheet_columns = data.get("sheet_columns")
         battle_sprite_path = data.get("battle_sprite_path")
         boss_monster = data.get("boss_monster")
+        detection_message = data.get("detection_message")
         return cls(
             data["x"] * GameSettings.TILE_SIZE,
             data["y"] * GameSettings.TILE_SIZE,
@@ -194,6 +197,7 @@ class EnemyTrainer(Entity):
             sheet_columns,
             battle_sprite_path,
             boss_monster,
+            detection_message,
         )
 
     @override
@@ -217,4 +221,6 @@ class EnemyTrainer(Entity):
             base["battle_sprite_path"] = self.battle_sprite_path
         if getattr(self, "boss_monster", None):
             base["boss_monster"] = self.boss_monster
+        if getattr(self, "detection_message", None):
+            base["detection_message"] = self.detection_message
         return base

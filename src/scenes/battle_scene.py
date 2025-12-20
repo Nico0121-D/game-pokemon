@@ -79,6 +79,7 @@ class BattleScene(Scene):
         self.active = False
         self.current_enemy = None
         self.player_monster = None
+        self.enemy_monster = None
         self.wild_state = WildBattleState()
         self.enemy_hp = 0
         self.player_hp = 0
@@ -246,7 +247,7 @@ class BattleScene(Scene):
             self.active = False
             return False
         self._normalize_bag_names()
-        active_index = getattr(bag, "active_index", 0)
+        active_index = getattr(bag, "_active_index", 0)
         if active_index not in (self.allowed_indices or []) or bag.monsters[active_index]["hp"] <= 0:
             next_index = self._find_next_healthy_monster()
             if next_index is None:
@@ -380,7 +381,7 @@ class BattleScene(Scene):
         self.pvp_peer_id = peer_id
         self.pvp_host = host
         self.pvp_authoritative = authoritative
-        self._set_guest_flip(local_index == 1)
+        self._set_guest_flip(False)
 
     def _pvp_snapshot(self) -> dict:
         return {
@@ -405,7 +406,7 @@ class BattleScene(Scene):
             opp_active = active[1 - my_index]
         except Exception:
             return
-        self._set_guest_flip(my_index == 1)
+        self._set_guest_flip(False)
         # Clamp indices
         if my_active < 0 or my_active >= len(my_team):
             my_active = 0
@@ -414,6 +415,7 @@ class BattleScene(Scene):
         my_mon = dict(my_team[my_active])
         opp_mon = dict(opp_team[opp_active])
         self.player_monster = my_mon
+        self.enemy_monster = opp_mon
         self.enemy_hp = opp_mon.get("hp", self.enemy_hp)
         self.player_hp = my_mon.get("hp", self.player_hp)
         self.player_hp_display = float(self.player_hp)
@@ -421,8 +423,8 @@ class BattleScene(Scene):
         self.current_enemy_name = opp_mon.get("name", "Enemy")
         # Keep bag active index in sync with server
         if self.bag_ref is not None:
-            self.bag_ref.active_index = my_active
-            self.bag_ref.monsters = my_team
+            self.bag_ref._active_index = my_active
+            self.bag_ref._monsters_data = my_team
         # Close any lingering switch UI if server already switched
         self.switch_mode = False
         self.switch_options.clear()
@@ -446,9 +448,9 @@ class BattleScene(Scene):
             pass
         # Sync bag health if available
         if self.bag_ref is not None:
-            self.bag_ref.monsters = my_team
+            self.bag_ref._monsters_data = my_team
             try:
-                self.bag_ref.active_index = my_active
+                self.bag_ref._active_index = my_active
             except Exception:
                 pass
         if state.get("winner") is not None:
@@ -610,13 +612,13 @@ class BattleScene(Scene):
         screen.blit(left_banner, left_pos)
         screen.blit(right_banner, right_pos)
         player_text = self._font.render(self.player_monster["name"], True, (0, 0, 0))
-        enemy_text = self._font.render(self.wild_state.enemy_name(self), True, (0, 0, 0))
+        enemy_text = self._font.render(self.wild_state.enemy_name(self), True, (0, 0, 0)) if self.enemy_monster is None else self._font.render(self.enemy_monster.get("name", "Enemy"), True, (0, 0, 0))
         player_text_rect = player_text.get_rect(center=(left_pos[0] + left_banner.get_width() // 2, left_pos[1] + left_banner.get_height() // 2))
         enemy_text_rect = enemy_text.get_rect(center=(right_pos[0] + right_banner.get_width() // 2, right_pos[1] + right_banner.get_height() // 2))
         screen.blit(player_text, player_text_rect)
         screen.blit(enemy_text, enemy_text_rect)
         self._draw_hp_bar(screen, 80, 110, self.player_hp_display, self.player_monster["max_hp"])
-        enemy_max = self.wild_state.enemy_max_hp()
+        enemy_max = self.wild_state.enemy_max_hp() if self.enemy_monster is None else self.enemy_monster.get("max_hp", 120)
         self._draw_hp_bar(screen, GameSettings.SCREEN_WIDTH - 360, 110, self.enemy_hp_display, enemy_max)
 
     def _draw_hp_bar(self, screen: pg.Surface, x: int, y: int, value: int, max_value: int) -> None:

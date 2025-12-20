@@ -229,12 +229,9 @@ class Map:
         for x, y, gid in layer:
             if gid == 0:
                 continue
-            # Use gid-based lookup so Tiled flips/rotations are applied
-            image = self.tmxdata.get_tile_image_by_gid(gid)
+            image = self._get_tile_image(gid, GameSettings.TILE_SIZE, GameSettings.TILE_SIZE)
             if image is None:
                 continue
-
-            image = pg.transform.scale(image, (GameSettings.TILE_SIZE, GameSettings.TILE_SIZE))
             target.blit(image, (x * GameSettings.TILE_SIZE, y * GameSettings.TILE_SIZE))
 
     def _rebuild_surface(self) -> None:

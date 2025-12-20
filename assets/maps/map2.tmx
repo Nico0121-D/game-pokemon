@@ -6,7 +6,7 @@
  <tileset firstgid="3086" source="Beginning Fields.tsx"/>
  <tileset firstgid="4686" source="snow-tilemap.tsx"/>
  <tileset firstgid="4687" name="Gemini_Generated_Image_yc3b6syc3b6syc3b-removebg-preview" tilewidth="16" tileheight="16" tilecount="961" columns="31">
-  <image source="../../../../Gemini_Generated_Image_yc3b6syc3b6syc3b-removebg-preview.png" width="500" height="500"/>
+  <image source="../extra/Gemini_Generated_Image_yc3b6syc3b6syc3b-removebg-preview.png" width="500" height="500"/>
  </tileset>
  <tileset firstgid="5648" source="unnamed-removebg-preview.tsx"/>
  <tileset firstgid="6609" source="bench.tsx"/>
