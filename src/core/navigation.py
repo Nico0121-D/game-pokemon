@@ -147,8 +147,8 @@ def default_nav_places(game_manager) -> list[tuple[str, str, Position]]:
     places: list[tuple[str, str, Position]] = []
     name_map = {
         "map.tmx": "Town",
-        "map2.tmx": "Route 2",
-        "map3.tmx": "Route 3",
+        "map2.tmx": "Ice Cave",
+        "map3.tmx": "Hell",
         "gym.tmx": "Gym",
         "gym2.tmx": "Gym 2",
         "shop1.tmx": "Shop 1",
