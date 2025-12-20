@@ -229,6 +229,7 @@ class Map:
         for x, y, gid in layer:
             if gid == 0:
                 continue
+            # Use gid-based lookup so Tiled flips/rotations are applied
             image = self.tmxdata.get_tile_image_by_gid(gid)
             if image is None:
                 continue
@@ -331,6 +332,18 @@ class Map:
                             if (x, y) in {(12, 22), (13, 22)}:
                                 continue
                             rects.append(pg.Rect(x * GameSettings.TILE_SIZE, y * GameSettings.TILE_SIZE, GameSettings.TILE_SIZE, GameSettings.TILE_SIZE))
+
+        # Map3 specific: seal gap above the lava teleport strip
+        if self.path_name.endswith("map3.tmx"):
+            for x in (29, 30):
+                rects.append(
+                    pg.Rect(
+                        x * GameSettings.TILE_SIZE,
+                        22 * GameSettings.TILE_SIZE,
+                        GameSettings.TILE_SIZE,
+                        GameSettings.TILE_SIZE,
+                    )
+                )
 
         return rects
 

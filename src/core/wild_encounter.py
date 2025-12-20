@@ -269,7 +269,6 @@ class WildBattleState:
             return "No wild target to catch!", False, False, False
         if scene.switch_mode or scene.bag_ref is None:
             return None, False, False, False
-        self.catch_attempted = True
         pokeball = None
         for item in scene.bag_ref.items:
             if item.get("name", "").lower() == "pokeball":
@@ -277,9 +276,15 @@ class WildBattleState:
                 break
         if pokeball is None or pokeball.get("count", 0) <= 0:
             return "No pokeballs left!", False, False, False
+        self.catch_attempted = True
         pokeball["count"] = max(0, pokeball.get("count", 0) - 1)
         self._start_catch_anim(scene)
-        success = random.random() <= 0.30
+        enemy_max = max(1.0, float(self.enemy_max_hp()))
+        hp_ratio = max(0.0, min(1.0, float(scene.enemy_hp) / enemy_max))
+        base_chance = 0.30
+        bonus = (1.0 - hp_ratio) * 0.5  # up to +50% when enemy is at 0 HP
+        success_chance = max(0.10, min(0.95, base_chance + bonus))
+        success = random.random() <= success_chance
         if success:
             name = self.monster.get("name", "Wild Mon") if self.monster else "Wild Mon"
             self._catch_wild(scene)
@@ -288,20 +293,40 @@ class WildBattleState:
         self.start_flee()
         return f"{name} ran away! Hit SPACE to escape.", False, False, True
 
-    def _catch_wild(self, scene) -> None:
-        if not (self.is_wild and self.monster and scene.bag_ref):
-            return
-        monster = {
-            "name": self.monster.get("name", "Wild Mon"),
+    def build_caught_monster(self) -> dict[str, object] | None:
+        """Build the bag payload for the current wild monster."""
+        if not (self.is_wild and self.monster):
+            return None
+        sprite_idx = self.monster.get("sprite_index", 1)
+        try:
+            sprite_idx_int = int(sprite_idx)
+        except (TypeError, ValueError):
+            sprite_idx_int = 1
+        menu_sprite_path = self.monster.get("menu_sprite_path")
+        sprite_path = str(menu_sprite_path) if menu_sprite_path else f"menu_sprites/menusprite{sprite_idx_int}.png"
+        name = SPRITE_NAME_MAP.get(sprite_idx_int, self.monster.get("name", "Wild Mon"))
+        return {
+            "name": name,
             "hp": self.monster.get("max_hp", 100),
             "max_hp": self.monster.get("max_hp", 100),
             "level": self.monster.get("level", 5),
-            "sprite_path": f"menu_sprites/menusprite{self.monster.get('sprite_index', 1)}.png",
+            "sprite_path": sprite_path,
             "attack": self.monster.get("attack", 0.1),
             "defense": self.monster.get("defense", 0.05),
             "element": self.monster.get("element"),
         }
-        scene.bag_ref.monsters.append(monster)
+
+    def _catch_wild(self, scene) -> None:
+        if not (self.is_wild and self.monster and scene.bag_ref):
+            return
+        monster = self.build_caught_monster()
+        if monster is None:
+            return
+        scene.bag_ref.add_monster(monster)
+        try:
+            scene._announce_wild_catch(monster)
+        except Exception:
+            pass
         scene._end_battle(victory=True)
 
     def _start_catch_anim(self, scene) -> None:

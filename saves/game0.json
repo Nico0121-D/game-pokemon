@@ -70,6 +70,34 @@
           "destination": "health center 1st floor.tmx",
           "arrival_x": 17,
           "arrival_y": 39
+        },
+        {
+          "x": 14,
+          "y": 37,
+          "destination": "map3.tmx",
+          "arrival_x": 18,
+          "arrival_y": 3
+        },
+        {
+          "x": 15,
+          "y": 37,
+          "destination": "map3.tmx",
+          "arrival_x": 18,
+          "arrival_y": 3
+        },
+        {
+          "x": 43,
+          "y": 37,
+          "destination": "map3.tmx",
+          "arrival_x": 49,
+          "arrival_y": 2
+        },
+        {
+          "x": 44,
+          "y": 37,
+          "destination": "map3.tmx",
+          "arrival_x": 49,
+          "arrival_y": 2
         }
       ],
       "player": {
@@ -476,12 +504,94 @@
       "shop_npcs": [],
       "gamble_npcs": [],
       "heal_npcs": []
+    },
+    {
+      "path": "map3.tmx",
+      "teleport": [
+        {
+          "x": 18,
+          "y": 1,
+          "destination": "map.tmx",
+          "arrival_x": 15,
+          "arrival_y": 36
+        },
+        {
+          "x": 19,
+          "y": 1,
+          "destination": "map.tmx",
+          "arrival_x": 15,
+          "arrival_y": 36
+        },
+        {
+          "x": 49,
+          "y": 1,
+          "destination": "map.tmx",
+          "arrival_x": 43,
+          "arrival_y": 36
+        },
+        {
+          "x": 50,
+          "y": 1,
+          "destination": "map.tmx",
+          "arrival_x": 43,
+          "arrival_y": 36
+        },
+        {
+          "x": 32,
+          "y": 26,
+          "destination": "gym3.tmx",
+          "arrival_x": 7,
+          "arrival_y": 22
+        }
+      ],
+      "player": {
+        "x": 18,
+        "y": 2
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
+    },
+    {
+      "path": "gym3.tmx",
+      "teleport": [
+        {
+          "x": 6,
+          "y": 24,
+          "destination": "map3.tmx",
+          "arrival_x": 31,
+          "arrival_y": 28
+        },
+        {
+          "x": 7,
+          "y": 24,
+          "destination": "map3.tmx",
+          "arrival_x": 31,
+          "arrival_y": 28
+        },
+        {
+          "x": 8,
+          "y": 24,
+          "destination": "map3.tmx",
+          "arrival_x": 31,
+          "arrival_y": 28
+        }
+      ],
+      "player": {
+        "x": 7,
+        "y": 23
+      },
+      "enemy_trainers": [],
+      "shop_npcs": [],
+      "gamble_npcs": [],
+      "heal_npcs": []
     }
   ],
-  "current_map": "dungeon.tmx",
+  "current_map": "map3.tmx",
   "player": {
-    "x": 16.21985714650121,
-    "y": 21.7551471862577
+    "x": 49.641837661841116,
+    "y": 4.641837661840734
   },
   "bag": {
     "monsters": [

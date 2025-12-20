@@ -137,8 +137,12 @@ class Player(Entity):
         # Footstep timer
         self._step_timer = max(0.0, self._step_timer - dt)
 
-        # Check teleportation
-        tp = self.game_manager.current_map.check_teleport(self.position)
+        # Check teleportation using the player's center so we only trigger once fully on the tile
+        center_pos = Position(
+            self.position.x + GameSettings.TILE_SIZE / 2,
+            self.position.y + GameSettings.TILE_SIZE / 2,
+        )
+        tp = self.game_manager.current_map.check_teleport(center_pos)
         if tp:
             dest_map_name = tp.destination
             dest_map      = self.game_manager.maps[dest_map_name]

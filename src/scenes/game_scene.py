@@ -3,6 +3,8 @@ import threading
 import time
 import math
 import random
+from collections import deque, defaultdict
+from pytmx import TiledTileLayer
 from src.core.wild_encounter import WildEncounterManager
 
 from src.scenes.scene import Scene
@@ -19,12 +21,290 @@ from src.interface.shop_overlay import ShopOverlay
 from src.interface.heal_overlay import HealOverlay
 from src.interface.mini_map import MiniMap
 from src.interface.navigation_overlay import NavigationOverlay
+from src.interface.evolution_overlay import EvolutionOverlay
 from src.scenes.chat_overlay import ChatOverlay
 from src.core.navigation import NavNode
 from src.core.services import scene_manager
 
 
 from typing import override
+
+
+class RailwaySystem:
+    """Simple minecart ride system for map3 railway layer."""
+
+    def __init__(self, game_manager: GameManager):
+        self.game_manager = game_manager
+        self.active = False
+        self.track_tiles: set[tuple[int, int]] = set()
+        self.graph: dict[tuple[int, int], list[tuple[int, int]]] = {}
+        self.cached_map_key: str | None = None
+        self.path: list[tuple[float, float]] = []
+        self.segment_idx: int = 0
+        self.cart_pos = pg.Vector2()
+        self.cart_dir = pg.Vector2(1, 0)
+        self.cart_speed = GameSettings.TILE_SIZE * 5.0  # pixels per second
+        self.prompt: str | None = None
+        self.stops: list[tuple[int, int, str]] = [
+            (11, 43, "Shop"),
+            (38, 28, "Gym"),
+            (54, 43, "Castle"),
+        ]
+        self._rest_stop_idx = 1  # default park at Gym stop
+        self._cart_frames = self._load_cart_frames()
+        self._font = FontFactory.get(20)
+        self._initialized = False
+
+    def _load_cart_frames(self) -> tuple[pg.Surface, pg.Surface]:
+        """Return (vertical_frame from minecart1, horizontal_frame from minecart2)."""
+        # Separate target scales: vertical cart near tile size, horizontal cart larger
+        vert_w = int(GameSettings.TILE_SIZE * 1.0)
+        vert_h = int(GameSettings.TILE_SIZE * 1.0)
+        # Shrink horizontal cart (minecart2) to ~1.7x tile (about 1/1.5 of previous 2.6x)
+        horiz_w = int(GameSettings.TILE_SIZE * 1.7)
+        horiz_h = int(GameSettings.TILE_SIZE * 1.7)
+        try:
+            vert_img = resource_manager.get_image("minecart1.png")
+            horiz_img = resource_manager.get_image("minecart2.png")
+            vert = pg.transform.smoothscale(vert_img, (vert_w, vert_h))
+            horiz = pg.transform.smoothscale(horiz_img, (horiz_w, horiz_h))
+            return vert, horiz
+        except Exception:
+            # Fallback: simple rectangles
+            surf = pg.Surface((horiz_w, horiz_h), pg.SRCALPHA)
+            surf.fill((120, 120, 120, 230))
+            return surf, surf
+
+    def _ensure_tracks(self) -> None:
+        """Build track graph from the railway layer on map3."""
+        map_key = "map3.tmx"
+        if self.cached_map_key == map_key and self.track_tiles:
+            return
+        m = self.game_manager.maps.get(map_key)
+        if m is None or not getattr(m, "tmxdata", None):
+            return
+        tracks: set[tuple[int, int]] = set()
+        for layer in m.tmxdata.visible_layers:
+            if isinstance(layer, TiledTileLayer) and layer.name and layer.name.lower() == "railway":
+                for x, y, gid in layer:
+                    if gid != 0:
+                        tracks.add((x, y))
+        self.track_tiles = tracks
+        graph: defaultdict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+        for x, y in tracks:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (x + dx, y + dy)
+                if n in tracks:
+                    graph[(x, y)].append(n)
+        self.graph = graph
+        self.cached_map_key = map_key
+        # Park cart at default stop when idle
+        if not self.active and 0 <= self._rest_stop_idx < len(self.stops):
+            rest_tile = (self.stops[self._rest_stop_idx][0], self.stops[self._rest_stop_idx][1])
+            self.cart_pos = pg.Vector2(self._tile_center(rest_tile))
+            self.cart_dir = pg.Vector2(1, 0)  # default horizontal pose
+        self._initialized = True
+
+    def _closest_track(self, tile: tuple[int, int], max_dist: int = 12) -> tuple[int, int] | None:
+        if not self.track_tiles:
+            return None
+        best = None
+        best_d = float("inf")
+        tx, ty = tile
+        for x, y in self.track_tiles:
+            d = abs(x - tx) + abs(y - ty)
+            if d < best_d:
+                best_d = d
+                best = (x, y)
+        if best is not None and best_d <= max_dist:
+            return best
+        return None
+
+    def _path_between(self, start: tuple[int, int], goal: tuple[int, int]) -> list[tuple[int, int]]:
+        """BFS on track graph."""
+        if start not in self.graph or goal not in self.graph:
+            return []
+        q: deque[tuple[int, int]] = deque([start])
+        prev: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
+        while q:
+            cur = q.popleft()
+            if cur == goal:
+                break
+            for n in self.graph.get(cur, []):
+                if n not in prev:
+                    prev[n] = cur
+                    q.append(n)
+        if goal not in prev:
+            return []
+        path: list[tuple[int, int]] = []
+        cur = goal
+        while cur is not None:
+            path.append(cur)
+            cur = prev[cur]
+        path.reverse()
+        return path
+
+    def _tile_center(self, tile: tuple[int, int]) -> tuple[float, float]:
+        t = GameSettings.TILE_SIZE
+        return (tile[0] * t + t / 2, tile[1] * t + t / 2)
+
+    def _current_stop_index(self, tile: tuple[int, int]) -> int | None:
+        for i, (sx, sy, _) in enumerate(self.stops):
+            if tile == (sx, sy):
+                return i
+        return None
+
+    def _nearest_stop_index(self, tile: tuple[int, int], max_dist: int = 2) -> int | None:
+        best = None
+        best_d = max_dist + 1
+        for i, (sx, sy, _) in enumerate(self.stops):
+            d = abs(tile[0] - sx) + abs(tile[1] - sy)
+            if d < best_d:
+                best_d = d
+                best = i
+        return best
+
+    def try_start(self, player) -> bool:
+        """Start a ride if the player is standing on a stop on map3."""
+        if self.active or self.game_manager.current_map_key != "map3.tmx":
+            return False
+        self._ensure_tracks()
+        if not self.track_tiles:
+            return False
+        # Use player center for more reliable stop detection
+        cx = player.position.x + GameSettings.TILE_SIZE / 2
+        cy = player.position.y + GameSettings.TILE_SIZE / 2
+        tile_x = int(cx // GameSettings.TILE_SIZE)
+        tile_y = int(cy // GameSettings.TILE_SIZE)
+        stop_idx = self._current_stop_index((tile_x, tile_y))
+        if stop_idx is None:
+            stop_idx = self._nearest_stop_index((tile_x, tile_y))
+            if stop_idx is None:
+                return False
+        dest_idx = (stop_idx + 1) % len(self.stops)
+        start_tile = (tile_x, tile_y)
+        dest_tile = (self.stops[dest_idx][0], self.stops[dest_idx][1])
+        # Snap to nearest track tiles if stop tiles are off-track
+        start_tile = self._closest_track(start_tile) or start_tile
+        dest_tile = self._closest_track(dest_tile) or dest_tile
+        if start_tile not in self.track_tiles:
+            return False
+        if dest_tile not in self.track_tiles:
+            # Allow riding back to a stop even if its tile is off-track by snapping to nearest track again
+            dest_tile = self._closest_track(dest_tile)
+            if dest_tile is None or dest_tile not in self.track_tiles:
+                return False
+        raw_path = self._path_between(start_tile, dest_tile)
+        if len(raw_path) < 2:
+            return False
+        centers = [self._tile_center(t) for t in raw_path]
+        self.path = centers
+        self.segment_idx = 0
+        self.cart_pos = pg.Vector2(centers[0])
+        self.cart_dir = pg.Vector2(centers[1][0] - centers[0][0], centers[1][1] - centers[0][1])
+        if self.cart_dir.length_squared() > 0:
+            self.cart_dir = self.cart_dir.normalize()
+        self.active = True
+        # Place player in the cart
+        self._snap_player_to_cart(player)
+        return True
+
+    def _snap_player_to_cart(self, player) -> None:
+        offset = pg.Vector2(-GameSettings.TILE_SIZE / 2, -GameSettings.TILE_SIZE / 2)
+        player.position.x = self.cart_pos.x + offset.x
+        player.position.y = self.cart_pos.y + offset.y
+        player.animation.update_pos(player.position)
+        # Align player facing with cart direction for immersion
+        if abs(self.cart_dir.x) >= abs(self.cart_dir.y):
+            player.direction = Direction.RIGHT if self.cart_dir.x >= 0 else Direction.LEFT
+            player.animation.switch("right" if self.cart_dir.x >= 0 else "left")
+        else:
+            player.direction = Direction.DOWN if self.cart_dir.y >= 0 else Direction.UP
+            player.animation.switch("down" if self.cart_dir.y >= 0 else "up")
+        try:
+            player._stop_footstep()
+        except Exception:
+            pass
+
+    def update(self, dt: float, player) -> None:
+        self._ensure_tracks()
+        if not self.active:
+            self._update_prompt(player)
+            return
+        if self.segment_idx >= len(self.path) - 1:
+            self.active = False
+            self._update_prompt(player)
+            return
+        start = pg.Vector2(self.path[self.segment_idx])
+        end = pg.Vector2(self.path[self.segment_idx + 1])
+        direction = end - start
+        dist = direction.length()
+        if dist > 0:
+            direction = direction.normalize()
+        step = self.cart_speed * dt
+        remaining = (end - self.cart_pos).length()
+        if step >= remaining:
+            self.cart_pos = end
+            self.segment_idx += 1
+        else:
+            self.cart_pos += direction * step
+        self.cart_dir = direction if direction.length_squared() > 0 else self.cart_dir
+        self._snap_player_to_cart(player)
+        self._update_prompt(player)
+
+    def _update_prompt(self, player) -> None:
+        """Show prompt when near a stop."""
+        if self.active or self.game_manager.current_map_key != "map3.tmx":
+            self.prompt = None
+            return
+        tile_x = int(player.position.x // GameSettings.TILE_SIZE)
+        tile_y = int(player.position.y // GameSettings.TILE_SIZE)
+        idx = self._current_stop_index((tile_x, tile_y))
+        if idx is None:
+            self.prompt = None
+            return
+        dest_idx = (idx + 1) % len(self.stops)
+        self.prompt = f"Press R to ride to {self.stops[dest_idx][2]}"
+
+    def draw_cart(self, screen: pg.Surface, camera: PositionCamera, player, show_player: bool, force_horizontal: bool = False) -> None:
+        """Draw the cart; optionally embed the player's top half when riding."""
+        if not self._initialized:
+            self._ensure_tracks()
+        frame_v, frame_h = self._cart_frames  # first vertical, second horizontal
+        cart_frame = frame_h if force_horizontal or abs(self.cart_dir.x) > abs(self.cart_dir.y) else frame_v
+        cart_rect = cart_frame.get_rect()
+        cart_rect.center = camera.transform_position(Position(self.cart_pos.x, self.cart_pos.y))
+        # Nudge upward so wheels sit on the rail despite size
+        cart_rect.centery -= int(GameSettings.TILE_SIZE * 0.2)
+        screen.blit(cart_frame, cart_rect)
+
+        if not show_player:
+            return
+        # Draw player inside cart; for vertical cart show top 60%, for horizontal show full height
+        try:
+            frames = player.animation.animations[player.animation.cur_row]
+            idx = int((player.animation.accumulator / player.animation.loop) * player.animation.n_keyframes) % player.animation.n_keyframes
+            frame = frames[idx]
+            show_h = int(frame.get_height() * 0.6)
+            top = frame.subsurface(pg.Rect(0, 0, frame.get_width(), show_h))
+            top_rect = top.get_rect(center=cart_rect.center)
+            # Raise player for vertical; slightly lower for horizontal
+            if cart_frame is frame_v:
+                top_rect.centery -= cart_rect.height // 3
+            else:
+                top_rect.centery -= cart_rect.height // 4
+            screen.blit(top, top_rect)
+        except Exception:
+            pass
+
+    def draw_prompt(self, screen: pg.Surface) -> None:
+        if not self.prompt:
+            return
+        surf = self._font.render(self.prompt, True, (255, 255, 255))
+        bg = pg.Surface((surf.get_width() + 10, surf.get_height() + 6), pg.SRCALPHA)
+        bg.fill((0, 0, 0, 160))
+        bg.blit(surf, (5, 3))
+        screen.blit(bg, (16, 16))
 
 class GameScene(Scene):
     game_manager: GameManager
@@ -171,7 +451,15 @@ class GameScene(Scene):
         self._reward_bgm_paused = False
         self._reward_overlay_delay: float = 0.0
         self._reward_jingle = None
+        # Catch overlay (reuse evolution overlay style)
+        self.catch_overlay = EvolutionOverlay()
+        self.caught_mon: dict | None = None
         self._reward_bgm_paused = False
+        self._catch_jingle_delay: float = 0.0
+        # Railway (map3) system
+        self.railway = RailwaySystem(self.game_manager)
+        self._catch_bgm_paused = False
+        self._catch_jingle = None
         
     @override
     def enter(self) -> None:
@@ -224,6 +512,21 @@ class GameScene(Scene):
                     finally:
                         self._reward_bgm_paused = False
             return
+        if self._catch_jingle_delay > 0.0 and not self._catch_jingle:
+            self._catch_jingle_delay = max(0.0, self._catch_jingle_delay - dt)
+            if self._catch_jingle_delay == 0.0:
+                self._play_wild_victory_jingle()
+        if self.catch_overlay.visible:
+            confirm = (
+                input_manager.key_pressed(pg.K_SPACE)
+                or input_manager.key_pressed(pg.K_RETURN)
+                or input_manager.mouse_pressed(1)
+            )
+            if confirm:
+                self.catch_overlay.hide()
+                self.caught_mon = None
+                self._stop_wild_victory_jingle()
+            return
         # Check if there is assigned next scene
         self.game_manager.try_switch_map()
         
@@ -248,6 +551,9 @@ class GameScene(Scene):
             self._chat_blocking_input = self.chat_overlay.is_open
         else:
             self._chat_blocking_input = False
+        # Update railway prompt/ride
+        if self.game_manager.player:
+            self.railway.update(dt, self.game_manager.player)
 
         # Update player and other data
         chat_blocking_input = self._chat_blocking_input
@@ -312,32 +618,42 @@ class GameScene(Scene):
                         self._battle_prompt = None
                         self._battle_prompt_btns = {}
                 if not chat_blocking_input:
-                    if self.nav_walk_active:
-                        self._update_nav_walk(dt)
+                    # Railway ride overrides normal movement
+                    if self.railway.active:
+                        pass
                     else:
-                        self.game_manager.player.update(dt)
-                    self.wild_manager.try_trigger(self)
-                    # Shop interaction
-                    self.shop_overlay.set_hint(None)
-                    hint_set = False
-                    player_rect = self.game_manager.player.animation.rect if self.game_manager.player else None
-                    for npc in self.game_manager.current_shop_npcs:
-                        if player_rect and npc.animation.rect.colliderect(player_rect):
-                            self.shop_overlay.set_hint("Welcome to Bill Laden Shop")
-                            if input_manager.key_pressed(pg.K_SPACE):
-                                self.shop_overlay.open()
-                            hint_set = True
-                            break
-                    for npc in self.game_manager.current_heal_npcs:
-                        if player_rect and npc.animation.rect.colliderect(player_rect):
-                            if not self.heal_overlay.healing_mon:
-                                self.shop_overlay.set_hint("Press SPACE to heal Pokemon")
-                            else:
-                                self.shop_overlay.set_hint(None)
-                            if input_manager.key_pressed(pg.K_SPACE) and not self.heal_overlay.healing_mon:
-                                self.heal_overlay.open()
-                            hint_set = True
-                            break
+                        if self.game_manager.current_map_key == "map3.tmx" and input_manager.key_pressed(pg.K_r):
+                            if self.railway.try_start(self.game_manager.player):
+                                self.nav_walk_active = False
+                        if self.nav_walk_active:
+                            self._update_nav_walk(dt)
+                        else:
+                            self.game_manager.player.update(dt)
+                        self.wild_manager.try_trigger(self)
+                        # Shop interaction
+                        self.shop_overlay.set_hint(None)
+                        hint_set = False
+                        player_rect = self.game_manager.player.animation.rect if self.game_manager.player else None
+                        for npc in self.game_manager.current_shop_npcs:
+                            if player_rect and npc.animation.rect.colliderect(player_rect):
+                                self.shop_overlay.set_hint("Welcome to Bill Laden Shop")
+                                if input_manager.key_pressed(pg.K_SPACE):
+                                    self.shop_overlay.open()
+                                hint_set = True
+                                break
+                        for npc in self.game_manager.current_heal_npcs:
+                            if player_rect and npc.animation.rect.colliderect(player_rect):
+                                if not self.heal_overlay.healing_mon:
+                                    self.shop_overlay.set_hint("Press SPACE to heal Pokemon")
+                                else:
+                                    self.shop_overlay.set_hint(None)
+                                if input_manager.key_pressed(pg.K_SPACE) and not self.heal_overlay.healing_mon:
+                                    self.heal_overlay.open()
+                                hint_set = True
+                                break
+                # Gamble/slot/evo interactions (guard with hint_set initialization)
+                hint_set = 'hint_set' in locals() and hint_set
+                if not hint_set:
                     for gnpc in self.game_manager.current_gamble_npcs:
                         if player_rect and gnpc.animation.rect.colliderect(player_rect):
                             self.shop_overlay.set_hint("Welcome to the Tai Xiu Table")
@@ -345,41 +661,39 @@ class GameScene(Scene):
                                 self.tai_xiu_overlay.open()
                             hint_set = True
                             break
-                    # Evolution machine interaction (evo center)
-                    if not hint_set and "evo center" in self.game_manager.current_map.path_name and player_rect:
-                        tile_size = GameSettings.TILE_SIZE
-                        evo_tiles = [(12, 22), (13, 22)]
-                        for tx, ty in evo_tiles:
-                            rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size)
-                            if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
-                                self.shop_overlay.set_hint(None)
-                                if input_manager.key_pressed(pg.K_SPACE):
-                                    scene_manager.change_scene("evolution")
-                                hint_set = True
-                                break
-                    # Slot machine interaction (shop1 and shop2)
-                    if not hint_set and self.game_manager.current_map.path_name.endswith("shop1.tmx") and player_rect:
-                        tile_size = GameSettings.TILE_SIZE
-                        slot_tiles = [(22, 11), (22, 12), (22, 13)]
-                        for tx, ty in slot_tiles:
-                            rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size).inflate(4, 4)
-                            if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
-                                self.shop_overlay.set_hint("Press SPACE to use the slot machine")
-                                if input_manager.key_pressed(pg.K_SPACE):
-                                    self.slot_overlay.open()
-                                hint_set = True
-                                break
-                    if not hint_set and self.game_manager.current_map.path_name.endswith("shop2.tmx") and player_rect:
-                        tile_size = GameSettings.TILE_SIZE
-                        slot_tiles = [(2, 10), (2, 11), (2, 12)]
-                        for tx, ty in slot_tiles:
-                            rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size).inflate(4, 4)
-                            if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
-                                self.shop_overlay.set_hint("Press SPACE to use the slot machine")
-                                if input_manager.key_pressed(pg.K_SPACE):
-                                    self.slot_overlay.open()
-                                hint_set = True
-                                break
+                if not hint_set and "evo center" in self.game_manager.current_map.path_name and player_rect:
+                    tile_size = GameSettings.TILE_SIZE
+                    evo_tiles = [(12, 22), (13, 22)]
+                    for tx, ty in evo_tiles:
+                        rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size)
+                        if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
+                            self.shop_overlay.set_hint(None)
+                            if input_manager.key_pressed(pg.K_SPACE):
+                                scene_manager.change_scene("evolution")
+                            hint_set = True
+                            break
+                if not hint_set and self.game_manager.current_map.path_name.endswith("shop1.tmx") and player_rect:
+                    tile_size = GameSettings.TILE_SIZE
+                    slot_tiles = [(22, 11), (22, 12), (22, 13)]
+                    for tx, ty in slot_tiles:
+                        rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size).inflate(4, 4)
+                        if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
+                            self.shop_overlay.set_hint("Press SPACE to use the slot machine")
+                            if input_manager.key_pressed(pg.K_SPACE):
+                                self.slot_overlay.open()
+                            hint_set = True
+                            break
+                if not hint_set and self.game_manager.current_map.path_name.endswith("shop2.tmx") and player_rect:
+                    tile_size = GameSettings.TILE_SIZE
+                    slot_tiles = [(2, 10), (2, 11), (2, 12)]
+                    for tx, ty in slot_tiles:
+                        rect = pg.Rect(tx * tile_size, ty * tile_size, tile_size, tile_size).inflate(4, 4)
+                        if rect.colliderect(player_rect) or rect.collidepoint(player_rect.center):
+                            self.shop_overlay.set_hint("Press SPACE to use the slot machine")
+                            if input_manager.key_pressed(pg.K_SPACE):
+                                self.slot_overlay.open()
+                            hint_set = True
+                            break
             for enemy in self.game_manager.current_enemy_trainers:
                 if getattr(enemy, "defeated", False):
                     continue
@@ -489,7 +803,13 @@ class GameScene(Scene):
                     prop.draw(screen, camera)
                 except Exception:
                     pass
-            self.game_manager.player.draw(screen, camera)
+            if self.railway.active:
+                self.railway.draw_cart(screen, camera, self.game_manager.player, show_player=True)
+            else:
+                self.game_manager.player.draw(screen, camera)
+                if self.game_manager.current_map_key == "map3.tmx":
+                    # Show idle cart parked at the Gym stop (horizontal frame)
+                    self.railway.draw_cart(screen, camera, self.game_manager.player, show_player=False, force_horizontal=True)
         else:
             camera = PositionCamera(0, 0)
             self.game_manager.current_map.draw(screen, camera)
@@ -602,6 +922,9 @@ class GameScene(Scene):
             self.chat_overlay.draw(screen)
         if self.reward_overlay_visible:
             self._draw_reward_overlay(screen)
+        self.railway.draw_prompt(screen)
+        if self.catch_overlay.visible:
+            self.catch_overlay.draw(screen)
 
     def _open_setting_overlay(self) -> None:
         self.setting_slider.set_value(GameSettings.AUDIO_VOLUME * 100, fire_callback=False)
@@ -896,6 +1219,52 @@ class GameScene(Scene):
     def _select_monster(self, index: int) -> None:
         self.game_manager.bag.set_active_monster(index)
         self.backpack_panel.selected_index = index
+
+    def _play_wild_victory_jingle(self) -> None:
+        if self._catch_jingle:
+            return
+        try:
+            sound_manager.pause_all()
+            self._catch_bgm_paused = True
+            self._catch_jingle = sound_manager.play_sound(
+                "winning.MP3", volume=min(1.0, GameSettings.AUDIO_VOLUME)
+            )
+        except Exception:
+            self._catch_bgm_paused = False
+            self._catch_jingle = None
+
+    def _stop_wild_victory_jingle(self) -> None:
+        if self._catch_jingle:
+            try:
+                self._catch_jingle.stop()
+            except Exception:
+                pass
+            self._catch_jingle = None
+        if self._catch_bgm_paused:
+            try:
+                sound_manager.resume_all()
+            finally:
+                self._catch_bgm_paused = False
+
+    def on_wild_victory(self, delay: float = 0.0) -> None:
+        """Play the victory jingle when winning a wild battle (catch or KO)."""
+        if self._catch_jingle or self._catch_jingle_delay > 0:
+            # Already scheduled/playing; extend delay if needed
+            self._catch_jingle_delay = max(self._catch_jingle_delay, delay)
+            return
+        self._catch_jingle_delay = max(0.0, delay)
+        if self._catch_jingle_delay == 0.0:
+            self._play_wild_victory_jingle()
+
+    def show_catch_overlay(self, monster: dict[str, object], delay: float = 0.0) -> None:
+        """Display the congrats overlay for a caught wild pokemon."""
+        self.caught_mon = monster
+        name = str(monster.get("name", "Pokemon"))
+        sprite_path = str(monster.get("sprite_path", ""))
+        self._catch_jingle_delay = max(self._catch_jingle_delay, delay)
+        if self._catch_jingle_delay == 0.0:
+            self._play_wild_victory_jingle()
+        self.catch_overlay.show(name, sprite_path)
 
     def queue_reward(self, data: dict[str, object]) -> None:
         """Queue a reward overlay to display back on the game scene."""

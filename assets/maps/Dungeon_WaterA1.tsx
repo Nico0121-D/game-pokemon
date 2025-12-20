@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <tileset version="1.10" tiledversion="1.11.2" name="Dungeon_WaterA1" tilewidth="16" tileheight="16" tilecount="360" columns="20">
- <image source="../../../../DampDungeonsRPGMakerMZ/DampDungeonsRPGMakerMZ/Tilesets/Dungeon_WaterA1.png" width="320" height="288"/>
+ <image source="../extra/DampDungeonsRPGMakerMZ/DampDungeonsRPGMakerMZ/Tilesets/Dungeon_WaterA1.png" width="320" height="288"/>
  <tile id="0">
   <animation>
    <frame tileid="41" duration="100"/>

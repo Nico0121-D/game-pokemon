@@ -835,6 +835,13 @@ class BattleScene(Scene):
             self.wild_state.reset()
             scene_manager.change_scene("game")
             return
+        if victory and self.wild_state.is_wild:
+            try:
+                game_scene = scene_manager.get_scene("game")
+                if game_scene and hasattr(game_scene, "on_wild_victory"):
+                    game_scene.on_wild_victory()
+            except Exception:
+                pass
         self.active = False
         self.switch_mode = False
         self.item_mode = False
@@ -1374,6 +1381,7 @@ class BattleScene(Scene):
         # Auto-catch wild target if applicable
         if self.wild_state.is_wild and self.bag_ref is not None:
             self._catch_glock_monster()
+
     def _compute_switch_layout(self) -> list[tuple[dict[str, object], pg.Rect]]:
         panel = self.switch_panel_rect
         content_rect = pg.Rect(
@@ -1564,20 +1572,20 @@ class BattleScene(Scene):
         """Auto-add the wild monster to bag when glock is used."""
         if not (self.wild_state.is_wild and self.wild_state.monster and self.bag_ref):
             return
-        wd = self.wild_state.monster
-        sprite_idx = int(wd.get("sprite_index", self._extract_sprite_index(wd.get("sprite_path", "")) or 1))
-        name = SPRITE_NAME_MAP.get(sprite_idx, wd.get("name", "Wild Mon"))
-        monster = {
-            "name": name,
-            "hp": wd.get("max_hp", 100),
-            "max_hp": wd.get("max_hp", 100),
-            "level": wd.get("level", 5),
-            "sprite_path": f"menu_sprites/menusprite{sprite_idx}.png",
-            "attack": wd.get("attack", 0.1),
-            "defense": wd.get("defense", 0.05),
-            "element": wd.get("element"),
-        }
+        monster = self.wild_state.build_caught_monster()
+        if not monster:
+            return
         self.bag_ref.add_monster(monster)
+        # Allow gunshot to play before the victory jingle by delaying the overlay sound
+        self._announce_wild_catch(monster, jingle_delay=0.6)
+
+    def _announce_wild_catch(self, monster: dict[str, object], jingle_delay: float = 0.0) -> None:
+        try:
+            game_scene = scene_manager.get_scene("game")
+            if game_scene and hasattr(game_scene, "show_catch_overlay"):
+                game_scene.show_catch_overlay(monster, delay=jingle_delay)
+        except Exception:
+            pass
 
     def _extract_sprite_index(self, sprite_path: str) -> int:
         digits = "".join(ch for ch in sprite_path if ch.isdigit())
