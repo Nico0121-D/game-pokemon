@@ -245,7 +245,7 @@ class Player(Entity):
         mk = self.game_manager.current_map_key
         if mk == "map2.tmx":
             return "snow"
-        if mk in ("shop1.tmx", "shop2.tmx", "gym.tmx", "gym2.tmx", "health center 1st floor.tmx"):
+        if mk in ("shop1.tmx", "shop2.tmx", "shop3.tmx", "gym.tmx", "gym2.tmx", "gym3.tmx", "dungeon.tmx", "farewellmap.tmx", "health center 1st floor.tmx"):
             return "brick"
         if "evo center" in mk:
             return "metal"

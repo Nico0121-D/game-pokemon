@@ -207,10 +207,23 @@ class BattleScene(Scene):
         self._item_rect_cache: list[tuple[dict[str, object], pg.Rect]] = []
         self.item_scroll_offset = 0.0
         self.item_block_click = False
+        self._skip_defeat_overlay = False
         # Reward overlay after trainer victory
         self.reward_overlay_visible = False
         self.reward_granted = False
         self.reward_data: dict[str, object] | None = None
+        # Defeat overlay
+        self.defeat_overlay_active = False
+        self.defeat_timer = 0.0
+        self.defeat_duration = 2.5
+        self.defeat_sound_played = False
+        try:
+            self.defeat_image = Sprite(
+                "youdie.png",
+                (int(GameSettings.SCREEN_WIDTH * 0.7), int(GameSettings.SCREEN_HEIGHT * 0.4)),
+            )
+        except Exception:
+            self.defeat_image = None
         # Glock flash effect
         self.glock_flash = None
         self.glock_flash_timer = 0.0
@@ -359,6 +372,8 @@ class BattleScene(Scene):
             path = "backgrounds/background1.png"
         elif map_key == "map2.tmx":
             path = "backgrounds/background3.png"
+        elif map_key in ("map3.tmx", "farewellmap.tmx"):
+            path = "backgrounds/background6.png"
         self.background = Sprite(path, (GameSettings.SCREEN_WIDTH, GameSettings.SCREEN_HEIGHT))
 
     def start_wild_battle(self, wild_data: dict[str, object]) -> bool:
@@ -493,6 +508,17 @@ class BattleScene(Scene):
     def update(self, dt: float) -> None:
         if not self.active:
             return
+        if self.defeat_overlay_active:
+            self.defeat_timer += dt
+            if not self.defeat_sound_played:
+                try:
+                    sound_manager.play_sound("youdie.mp3", volume=1.0)
+                except Exception:
+                    pass
+                self.defeat_sound_played = True
+            if self.defeat_timer >= self.defeat_duration:
+                self._finalize_defeat()
+            return
         # Pull authoritative battle states even when GameScene isn't active
         if self.pvp_peer_id is not None:
             try:
@@ -546,6 +572,7 @@ class BattleScene(Scene):
         elif self.item_mode:
             self._update_item_menu(dt)
         if self.wild_state.fled_done and input_manager.key_pressed(pg.K_SPACE):
+            self._skip_defeat_overlay = True
             self._end_battle(victory=False)
 
     @override
@@ -602,6 +629,15 @@ class BattleScene(Scene):
             self._draw_switch_overlay(screen)
         if self.item_mode:
             self._draw_item_overlay(screen)
+        if self.defeat_overlay_active:
+            alpha = min(255, int(255 * (self.defeat_timer / max(0.001, self.defeat_duration))))
+            self._overlay_surface.fill((0, 0, 0, alpha))
+            screen.blit(self._overlay_surface, (0, 0))
+            if self.defeat_image:
+                img = self.defeat_image.image.copy()
+                img.set_alpha(alpha)
+                rect = img.get_rect(center=(GameSettings.SCREEN_WIDTH // 2, GameSettings.SCREEN_HEIGHT // 2))
+                screen.blit(img, rect)
     def _draw_status(self, screen: pg.Surface) -> None:
         if not self.player_monster:
             return
@@ -663,6 +699,7 @@ class BattleScene(Scene):
             and not self.wild_state.fled_done
             and not self.item_mode
             and not self.pending_enemy_turn
+            and not self.defeat_overlay_active
         )
 
     def _draw_button_text(self, screen: pg.Surface, button: Button, text: str) -> None:
@@ -812,6 +849,7 @@ class BattleScene(Scene):
             except Exception:
                 pass
         self.message = "You ran away..."
+        self._skip_defeat_overlay = True
         self._end_battle(victory=False)
 
     def _end_battle(self, victory: bool) -> None:
@@ -837,13 +875,52 @@ class BattleScene(Scene):
             self.wild_state.reset()
             scene_manager.change_scene("game")
             return
-        if victory and self.wild_state.is_wild:
-            try:
-                game_scene = scene_manager.get_scene("game")
-                if game_scene and hasattr(game_scene, "on_wild_victory"):
-                    game_scene.on_wild_victory()
-            except Exception:
-                pass
+        if victory:
+            if self.wild_state.is_wild:
+                try:
+                    game_scene = scene_manager.get_scene("game")
+                    if game_scene and hasattr(game_scene, "on_wild_victory"):
+                        game_scene.on_wild_victory()
+                except Exception:
+                    pass
+            self._finalize_victory()
+            return
+        if self.defeat_overlay_active:
+            return
+        if self._skip_defeat_overlay:
+            self._skip_defeat_overlay = False
+            self._cleanup_battle_state()
+            scene_manager.change_scene("game")
+            return
+        # Start defeat overlay sequence
+        self.defeat_overlay_active = True
+        self.defeat_timer = 0.0
+        self.defeat_sound_played = False
+        self.pending_enemy_turn = False
+        self.switch_mode = False
+        self.item_mode = False
+        self.switch_forced = False
+        self.switch_options.clear()
+        self._switch_rect_cache.clear()
+        self._item_rect_cache.clear()
+        self.attack_target = None
+
+    def _finalize_victory(self) -> None:
+        self._cleanup_battle_state()
+        scene_manager.change_scene("game")
+
+    def _finalize_defeat(self) -> None:
+        self.defeat_overlay_active = False
+        self.defeat_timer = 0.0
+        self.defeat_sound_played = False
+        try:
+            scene_manager.get_scene("game").__setattr__("just_battled", True)
+        except Exception:
+            pass
+        self._cleanup_battle_state()
+        scene_manager.change_scene("game")
+
+    def _cleanup_battle_state(self) -> None:
         self.active = False
         self.switch_mode = False
         self.item_mode = False
@@ -854,8 +931,10 @@ class BattleScene(Scene):
         self.attack_target = None
         self.current_enemy = None
         self.wild_state.reset()
-        scene_manager.get_scene('game').__setattr__('just_battled',True)
-        scene_manager.change_scene("game")
+        self._skip_defeat_overlay = False
+        self.defeat_overlay_active = False
+        self.defeat_timer = 0.0
+        self.defeat_sound_played = False
 
     def _class_stage(self, name: str) -> int:
         """Return evolutionary stage index (0 base, 1 mid, 2 final) for known chains."""
