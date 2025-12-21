@@ -10,8 +10,7 @@ from typing import Optional, override
 from src.utils.loader import load_sound
 
 class Player(Entity):
-    # Consistent movement: ~3.6 tiles per second (dt-scaled)
-    speed: float = 3.6 * GameSettings.TILE_SIZE
+    speed: float = 0.07 * GameSettings.TILE_SIZE
     game_manager: GameManager
 
     def __init__(self, x: float, y: float, game_manager: GameManager) -> None:
@@ -57,8 +56,7 @@ class Player(Entity):
         dis = Position(self.position.x, self.position.y)
         is_moving=False # Initialize the flag
         
-        # dt-scaled displacement for consistent speed across maps/frame rates
-        dischange=self.speed * dt
+        dischange=self.speed
         if (( input_manager.key_down(pg.K_UP) or input_manager.key_down(pg.K_w) ) ^ (input_manager.key_down(pg.K_DOWN) or input_manager.key_down(pg.K_s))) and ((input_manager.key_down(pg.K_RIGHT) or input_manager.key_down(pg.K_d)) ^ (input_manager.key_down(pg.K_LEFT) or input_manager.key_down(pg.K_a))):
             dischange=dischange/math.sqrt(2)
             
@@ -111,7 +109,8 @@ class Player(Entity):
         if not is_moving:
             self.animation.accumulator=0
         '''
-        [TODO HACKATHON 2]
+
+                [TODO HACKATHON 2]
         Calculate the distance change, and then normalize the distance
         
         [TODO HACKATHON 4]
