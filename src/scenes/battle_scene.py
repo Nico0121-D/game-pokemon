@@ -868,6 +868,8 @@ class BattleScene(Scene):
                 if game_scene and hasattr(game_scene, "queue_reward"):
                     game_scene.queue_reward(reward_data)
                     setattr(game_scene, "just_battled", True)
+                if game_scene and hasattr(game_scene, "game_manager"):
+                    game_scene.game_manager.pathfinder.clear_cache()
             except Exception:
                 pass
             self.active = False

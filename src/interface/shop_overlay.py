@@ -24,8 +24,6 @@ class ShopOverlay:
             {"name": "Potion", "price": 10, "sprite_path": "ingame_ui/potion.png", "type": "item"},
             {"name": "Pokeball", "price": 15, "sprite_path": "ingame_ui/ball.png", "type": "item"},
             {"name": "Super Potion", "price": 25, "sprite_path": "ingame_ui/potion.png", "type": "item"},
-            {"name": "Mystery Mon", "price": 60, "sprite_path": "menu_sprites/menusprite1.png", "type": "monster",
-             "template": {"name": "Mystery Mon", "hp": 60, "max_hp": 60, "level": 8, "sprite_path": "menu_sprites/menusprite1.png"}},
             {"name": "Heal Potion", "price": 35, "sprite_path": "ingame_ui/potion.png", "type": "item"},
             {"name": "Strength Potion", "price": 40, "sprite_path": "ingame_ui/strpotion.png", "type": "item"},
             {"name": "Defense Potion", "price": 35, "sprite_path": "ingame_ui/potion.png", "type": "item"},
@@ -107,6 +105,7 @@ class ShopOverlay:
         # mouse selection/click
         start_y = panel_rect.y + 110
         line_h = 60
+        hover_desc: str | None = None
         for idx, item in enumerate(items):
             y = start_y + (idx * line_h) - self.scroll_offset
             if y < start_y - line_h or y > panel_rect.bottom - 40:
@@ -114,8 +113,11 @@ class ShopOverlay:
             row_rect = pg.Rect(panel_rect.x + 10, y - 6, panel_rect.width - 20, 52)
             if row_rect.collidepoint(mouse_pos):
                 self.selection = idx
+                hover_desc = self._item_description(item)
                 if click:
                     self._execute(item)
+        if hover_desc:
+            self.hint_text = hover_desc
 
     def _execute(self, item: Dict[str, object]) -> None:
         coins = self.bag.get_item_count("Coins")
@@ -171,6 +173,26 @@ class ShopOverlay:
         ]
         return sell_items + sell_monsters
 
+    def _item_description(self, item: Dict[str, object]) -> str:
+        name = str(item.get("name", "")).lower()
+        if "potion" in name and "super" not in name and "heal" not in name and "strength" not in name and "defense" not in name:
+            return "Potion: restores a small amount of HP."
+        if "super potion" in name:
+            return "Super Potion: restores more HP."
+        if "heal potion" in name:
+            return "Heal Potion: fully heals a monster."
+        if "strength potion" in name:
+            return "Strength Potion: boosts attack."
+        if "defense potion" in name:
+            return "Defense Potion: boosts defense."
+        if "pokeball" in name:
+            return "Pokeball: catch wild monsters."
+        if "glock" in name:
+            return "Glock: ends the current battle."
+        if item.get("type") == "monster":
+            return "Monster: add this creature to your party."
+        return "Item."
+
     def draw(self, screen: pg.Surface) -> None:
         if not self.visible:
             return
@@ -202,6 +224,7 @@ class ShopOverlay:
 
         start_y = list_rect.y + 12
         line_h = 60
+        hover_desc: str | None = None
         for idx, item in enumerate(items):
             y = start_y + (idx * line_h) - self.scroll_offset
             if y < start_y - line_h or y > list_rect.bottom - 20:
@@ -228,6 +251,8 @@ class ShopOverlay:
             if count is not None:
                 count_text = self._small_font.render(f"x{count}", True, (255, 220, 160))
                 screen.blit(count_text, (row_rect.right - 80, row_rect.y + 16))
+            if row_rect.collidepoint(input_manager.mouse_pos):
+                hover_desc = self._item_description(item)
 
         coins = self.bag.get_item_count("Coins")
         coins_text = f"Coins: {coins}"
@@ -236,9 +261,16 @@ class ShopOverlay:
         screen.blit(self.coin_bar.image, coin_rect)
         screen.blit(self._font.render(coins_text, True, (0, 0, 0)), (coin_rect.x + 14, coin_rect.y + 8))
 
-        if self.hint_text:
-            hint_surface = self._hint_font.render(self.hint_text, True, (20, 20, 20))
-            screen.blit(hint_surface, (panel_rect.x + 20, panel_rect.bottom - 70))
+        # Hover tooltip near cursor
+        if hover_desc:
+            tip = self._hint_font.render(hover_desc, True, (255, 255, 255))
+            pad = 6
+            bg = pg.Surface((tip.get_width() + pad * 2, tip.get_height() + pad * 2), pg.SRCALPHA)
+            bg.fill((0, 0, 0, 200))
+            bg.blit(tip, (pad, pad))
+            mx, my = input_manager.mouse_pos
+            tip_rect = bg.get_rect(topleft=(mx + 12, my + 12))
+            screen.blit(bg, tip_rect)
 
     def draw_hint_world(self, screen: pg.Surface) -> None:
         if self.visible:

@@ -10,7 +10,8 @@ from typing import Optional, override
 from src.utils.loader import load_sound
 
 class Player(Entity):
-    speed: float = 0.06 * GameSettings.TILE_SIZE
+    # Consistent movement: ~3.6 tiles per second (dt-scaled)
+    speed: float = 3.6 * GameSettings.TILE_SIZE
     game_manager: GameManager
 
     def __init__(self, x: float, y: float, game_manager: GameManager) -> None:
@@ -56,7 +57,8 @@ class Player(Entity):
         dis = Position(self.position.x, self.position.y)
         is_moving=False # Initialize the flag
         
-        dischange=self.speed
+        # dt-scaled displacement for consistent speed across maps/frame rates
+        dischange=self.speed * dt
         if (( input_manager.key_down(pg.K_UP) or input_manager.key_down(pg.K_w) ) ^ (input_manager.key_down(pg.K_DOWN) or input_manager.key_down(pg.K_s))) and ((input_manager.key_down(pg.K_RIGHT) or input_manager.key_down(pg.K_d)) ^ (input_manager.key_down(pg.K_LEFT) or input_manager.key_down(pg.K_a))):
             dischange=dischange/math.sqrt(2)
             

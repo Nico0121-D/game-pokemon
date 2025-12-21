@@ -22,6 +22,10 @@ class Pathfinder:
         self.game_manager = game_manager
         self._collision_cache: Dict[str, set[tuple[int, int]]] = {}
 
+    def clear_cache(self) -> None:
+        """Clear the collision cache to force recalculation."""
+        self._collision_cache.clear()
+
     def _collision_set(self, map_key: str) -> set[tuple[int, int]]:
         if map_key in self._collision_cache:
             return self._collision_cache[map_key]
@@ -159,6 +163,7 @@ def default_nav_places(game_manager) -> list[tuple[str, str, Position]]:
         "evo center 2st floor.tmx": "Evo Center",
         "fort.tmx": "Fort",
         "health center 1st floor.tmx": "Health Center",
+        "farewellmap.tmx": "Farewell",
     }
     for key, mp in game_manager.maps.items():
         label = name_map.get(key, key)
