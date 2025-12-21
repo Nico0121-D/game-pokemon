@@ -10,7 +10,7 @@ from typing import Optional, override
 from src.utils.loader import load_sound
 
 class Player(Entity):
-    speed: float = 0.07 * GameSettings.TILE_SIZE
+    speed: float = 0.125 * GameSettings.TILE_SIZE
     game_manager: GameManager
 
     def __init__(self, x: float, y: float, game_manager: GameManager) -> None:
